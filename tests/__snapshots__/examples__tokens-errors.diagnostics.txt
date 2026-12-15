@@ -3,7 +3,6 @@
 10:3 error Duplicate token "Theme.space": it is already defined on line 6.
 11:9 error Expected ":" but found "primary". Tokens are written "name: type = value", e.g. "primary: color = …;".
 16:3 error Unknown CSS property "colour". Did you mean "color"?
-16:11 warning Hard-coded color "red" in colour. Consider a color token.
 17:10 error Type mismatch in "width": Theme.primary is a color.
 18:11 error Invalid value "12pxx" for "margin".
 19:15 error Cannot multiply px by px: one side must be a plain number.

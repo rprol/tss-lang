@@ -9,6 +9,7 @@ import {
 import { isColorFunction, parseNumber } from './evaluate.js';
 import type { Model } from './model.js';
 import { cssMatchesType } from './types.js';
+import { isKnownProperty } from './css-knowledge.js';
 
 export type Category = 'color' | 'spacing' | 'radius' | 'typography' | 'motion' | 'depth';
 type LeafType = 'color' | 'length' | 'number' | 'time' | 'string';
@@ -118,7 +119,7 @@ const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ').rep
 export function lintStylesheet(root: Stylesheet, model: Model, report: LintReport, isBound: IsBound = () => false) {
     let index: Map<string, string[]> | undefined;
     for (const decl of AstUtils.streamAst(root).filter(isDeclaration)) {
-        if (!decl.value || !decl.property || decl.property.startsWith('--')) continue;
+        if (!decl.value || !decl.property || decl.property.startsWith('--') || !isKnownProperty(decl.property)) continue;
         const found = leaves(decl.value.parts, isBound);
         if (!found.length) continue;
         index ??= tokenIndex(root, model);

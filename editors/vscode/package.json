@@ -1,0 +1,77 @@
+{
+  "name": "tss-language",
+  "displayName": "TSS (Typed Style Sheets)",
+  "description": "Syntax highlighting, diagnostics, go-to-definition and completion for TSS, a typed style language that compiles to CSS.",
+  "version": "0.4.0",
+  "publisher": "YOUR-GITHUB-USER",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR-GITHUB-USER/tss-lang.git",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://YOUR-GITHUB-USER.github.io/tss-lang/",
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Snippets"
+  ],
+  "keywords": [
+    "css",
+    "tss",
+    "design tokens",
+    "typed",
+    "stylesheet"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "tss",
+        "aliases": [
+          "TSS",
+          "Typed Style Sheets",
+          "tss"
+        ],
+        "extensions": [
+          ".tss"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "tss",
+        "scopeName": "source.tss",
+        "path": "./syntaxes/tss.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "tss",
+        "path": "./snippets/tss.json"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "smoke": "node scripts/smoke.mjs",
+    "package": "node esbuild.mjs --production && vsce package --no-dependencies -o tss-language.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.91.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vscode-languageclient": "~11.0.1"
+  },
+  "overrides": {
+    "minimatch": "^11.0.13"
+  }
+}
