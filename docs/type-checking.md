@@ -155,6 +155,59 @@ class Quiet {
 }
 ```
 
+## Layout checks
+
+Some declarations only work for certain kinds of boxes: `gap` needs a flex or grid container, `grid-template-columns` a grid, `flex-wrap` a flex container, and `width` has no effect on an inline box. When a class declares `display` and none of its `display` values (in states, media queries and variants too) lets a declaration work, the declaration gets a warning:
+
+<!-- check -->
+```scss
+tokens Space: length { md = 16px; }
+
+class Panel {
+  display: block;
+  gap: Space.md;
+  flex-wrap: wrap;
+}
+
+class Tag {
+  display: inline;
+  width: 8rem;
+}
+```
+
+```text
+5:3 warning gap has no effect: "Panel" is never a flex or grid container (it has display: block). Use display: flex or grid, or remove gap.
+6:3 warning flex-wrap has no effect: "Panel" is never a flex container (it has display: block).
+11:3 warning width has no effect: "Tag" has display: inline. Use inline-block to give it a size.
+```
+
+A class that doesn't declare `display` is never checked, because markup can combine it with a class that does: `<div class="panel stack">`. A `display` that changes in a media query counts, so this is fine:
+
+<!-- check -->
+```scss
+tokens Space: length { md = 16px; }
+tokens Bp: length { md = 720px; }
+
+class Layout {
+  display: block;
+  gap: Space.md;
+  @media (width >= Bp.md) { display: grid; }
+}
+```
+
+```css
+.layout {
+  display: block;
+  gap: 16px;
+}
+
+@media (width >= 720px) {
+  .layout {
+    display: grid;
+  }
+}
+```
+
 ## Error message style
 
 Messages are plain sentences. They name the thing, say what is wrong and suggest a fix; they never mention the compiler's internal names. Diagnostics are sorted by position.

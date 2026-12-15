@@ -23,6 +23,7 @@ import {
 } from './css-knowledge.js';
 import * as csstree from 'css-tree';
 import { lintStylesheet } from './design-lint.js';
+import { checkLayout } from './layout-lint.js';
 import { checkPrograms, flushProblems, isBoundPart, isStatic } from './program-validator.js';
 
 export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
@@ -71,9 +72,11 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     // Token recommendations, except on declarations that already have an error.
     const withErrors = new Set(problems.filter(p => p.severity === 'error')
         .map(p => (isDeclaration(p.node) ? p.node : AstUtils.getContainerOfType(p.node, isDeclaration))));
-    lintStylesheet(root, model, (node, message, severity, property) => {
+    const lint = (node: AstNode, message: string, severity: 'warning', property?: string) => {
         if (!withErrors.has(node as never)) report(node, message, severity, property);
-    }, isBoundPart(model));
+    };
+    lintStylesheet(root, model, lint, isBoundPart(model));
+    checkLayout(model, lint);
     flushProblems(problems, p => accept(p.severity, p.message, p.property ? { node: p.node, property: p.property as never } : { node: p.node }));
 }
 

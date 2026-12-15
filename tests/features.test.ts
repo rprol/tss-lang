@@ -179,6 +179,36 @@ describe('container and feature queries', () => {
     });
 });
 
+describe('layout checks', () => {
+    const warnings = async (src: string) => (await compile(src)).diagnostics
+        .filter(d => d.severity === 'warning' && !d.message.startsWith('Hard-coded')).map(d => d.message);
+
+    it('warns about declarations the display values make useless', async () => {
+        expect(await warnings('class A { display: block; gap: 1rem; flex-wrap: wrap; grid-template-columns: 1fr; vertical-align: middle; }')).toEqual([
+            'gap has no effect: "A" is never a flex or grid container (it has display: block). Use display: flex or grid, or remove gap.',
+            'flex-wrap has no effect: "A" is never a flex container (it has display: block).',
+            'grid-template-columns has no effect: "A" is never a grid container (it has display: block).',
+            'vertical-align has no effect: "A" has display: block, and it only applies to inline boxes and table cells.'
+        ]);
+        expect(await warnings('class B { display: inline; width: 10rem; }'))
+            .toEqual(['width has no effect: "B" has display: inline. Use inline-block to give it a size.']);
+    });
+
+    it('considers every display of the class, and skips classes without one', async () => {
+        expect(await warnings('class C { display: block; gap: 1rem; @media (width > 1px) { display: grid; } }')).toEqual([]);
+        expect(await warnings('class D { gap: 1rem; flex-wrap: wrap; }')).toEqual([]);
+        expect(await warnings('class E { display: block; column-gap: 1rem; columns: 2; }')).toEqual([]);
+        expect(await warnings('class F { display: none; gap: 1rem; }')).toEqual([]);
+    });
+
+    it('reports inherited and mixin declarations once, where they are written', async () => {
+        expect(await warnings('class A { display: block; gap: 1rem; } class G extends A { color: red; }'))
+            .toEqual(['gap has no effect: "A" is never a flex or grid container (it has display: block). Use display: flex or grid, or remove gap.']);
+        const result = await compile('mixin m { gap: 1rem; } class H { display: block; use m; }');
+        expect(result.warnings.filter(w => !w.message.startsWith('Hard-coded')).map(w => `${w.line}:${w.column}`)).toEqual(['1:50']);
+    });
+});
+
 describe('dark themes', () => {
     const PALETTE = 'interface P { bg: color; }\n';
 

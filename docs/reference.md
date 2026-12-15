@@ -54,6 +54,7 @@ These rules are checked by the compiler:
 7. Selectors, media queries and container queries are valid, and queried containers are declared; `::before` and `::after` have `content`.
 8. Loops are bounded (1000 iterations), and generated classes have unique names.
 9. Design values come from tokens: hard-coded colors, spacing, radii, typography, motion and depth are warnings.
+10. Declarations have an effect: `gap` without a flex or grid `display`, a size on an inline box and similar are warnings.
 
 ## Output order
 

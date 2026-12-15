@@ -382,3 +382,15 @@ class Card {
 | `Hard-coded color "#333" in color. Consider a color token.` | The same for colors, radii, typography, motion and shadows. |
 
 Values like `0`, `auto`, `100%`, `1px` borders and keywords are never flagged.
+
+## Layout
+
+Warnings for declarations that can't have an effect, given every `display` value of the class. See [Layout checks](type-checking.md#layout-checks).
+
+| Message | What to do |
+|:--|:--|
+| `gap has no effect: "Panel" is never a flex or grid container (it has display: block). Use display: flex or grid, or remove gap.` | Make the class a flex or grid container, or remove the declaration. `column-gap` also works with `columns`. |
+| `flex-wrap has no effect: "Panel" is never a flex container (it has display: block).` | The same for `flex-direction` and `flex-flow`. |
+| `grid-template-columns has no effect: "Panel" is never a grid container (it has display: flex).` | The same for the other `grid-template-*` and `grid-auto-*` properties. |
+| `vertical-align has no effect: "Panel" has display: block, and it only applies to inline boxes and table cells.` | Align with flex or grid properties instead. |
+| `width has no effect: "Tag" has display: inline. Use inline-block to give it a size.` | The same for heights, minimums, maximums and `aspect-ratio`. |
