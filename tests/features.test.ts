@@ -174,7 +174,7 @@ describe('container and feature queries', () => {
     it('explains unsupported at-rules and top-level selectors', async () => {
         expect(messages(await compile('@keyframes spin { }'))).toEqual(['"@keyframes" is not supported yet. Keep it in a plain CSS file next to the TSS output.']);
         expect(messages(await compile('body { margin: 0; }'))).toEqual([
-            'Unexpected "body". A file holds tokens, interfaces, themes, types, classes, let, functions, mixins and loops; global selectors like "body { … }" are not supported yet.'
+            'Unexpected "body". Styles for elements go in a global block: global { body { … } }.'
         ]);
         expect(messages(await compile('@media (width > 1px) { }'))).toEqual(['"@media" goes inside a class: class Card { @media … { … } }.']);
     });
@@ -745,5 +745,69 @@ mixin padded(space: length = Space.md) { padding: space; }`,
 
     it('asks for imports at the top of the file', async () => {
         expect(messages(await build('class A { color: red; }\nimport "tokens.tss";'))).toEqual(['Imports go at the top of the file, before everything else.']);
+    });
+});
+
+describe('global rules', () => {
+    it('compiles element styles after the themes and before the classes', async () => {
+        const out = await css(`interface P { fg: color; }
+theme Light implements P { fg = #111; }
+class Card { padding: 4px; }
+global {
+  *, *::before { box-sizing: border-box; }
+  body { margin: 0; color: P.fg; @media (width >= 800px) { margin: 8px; } }
+  a { &:hover { text-decoration: underline; } }
+}`);
+        expect(out).toBe(`:root, [data-theme="light"] {
+  --p-fg: #111;
+}
+
+*, *::before {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--p-fg);
+}
+
+@media (width >= 800px) {
+  body {
+    margin: 8px;
+  }
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.card {
+  padding: 4px;
+}
+`);
+    });
+
+    it('checks declarations, selectors and mixins like in classes', async () => {
+        expect(messages(await compile('global { body { colour: red; } a:hovr { color: red; } }'))).toEqual([
+            'Unknown CSS property "colour". Did you mean "color"?',
+            'Unknown pseudo-class ":hovr". Did you mean ":hover"?'
+        ]);
+        expect(await css('global { body { use stack(8px); } }')).toContain('body {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}');
+    });
+
+    it('keeps classes in classes, and "&" in nested rules', async () => {
+        expect(messages(await compile('class Card { padding: 4px; }\nglobal { main .card { margin: 0; } }'))).toEqual([
+            '".card" is the class "Card": style it in the class, so its checks and types apply.'
+        ]);
+        expect(messages(await compile('global { &:hover { margin: 0; } }'))).toEqual([
+            '"&" stands for the class in a nested rule, and a global rule has none: write the selector in full, like ":hover".'
+        ]);
+        expect(messages(await compile('global { body { variants { size: "a" { a { } } } } }'))).toEqual([
+            'Variants belong to a class: global rules can\'t have them.'
+        ]);
+    });
+
+    it('lets plain class names that are not TSS classes through', async () => {
+        expect(await css('global { .prose p { margin: 0; } }')).toContain('.prose p {\n  margin: 0;\n}');
     });
 });

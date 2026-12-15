@@ -38,7 +38,7 @@ export const grammar = {
   name: 'TSS',
   scopeName: 'source.tss',
   fileTypes: ['tss'],
-  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for'),
+  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for', 'global-block'),
   repository: {
     comments: {
       patterns: [
@@ -520,6 +520,28 @@ export const grammar = {
         { name: 'keyword.operator.logical.supports.tss', match: String.raw`\b(and|not|or)\b` },
         featureParens('support.type.property-name.tss'),
         { include: '#class-body' }
+      ]
+    },
+    'global-block': {
+      name: 'meta.global.tss',
+      begin: String.raw`\b(global)\s*(\{)`,
+      end: String.raw`\}`,
+      beginCaptures: { '1': { name: 'storage.type.global.tss' }, '2': { name: 'punctuation.section.block.begin.tss' } },
+      endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
+      patterns: [
+        ...inc('comments'),
+        {
+          name: 'meta.selector.tss',
+          begin: String.raw`(?=[\w*:.\[#>+~-])`,
+          end: String.raw`(?<=\})`,
+          patterns: [
+            ...inc('comments', 'selector'),
+            { name: 'entity.other.attribute-name.id.tss', match: String.raw`#-?[A-Za-z_][\w-]*` },
+            { name: 'entity.name.tag.wildcard.tss', match: String.raw`\*` },
+            { name: 'entity.name.tag.tss', match: String.raw`-?[A-Za-z_][\w-]*` },
+            ...inc('class-body')
+          ]
+        }
       ]
     },
     'nested-rule': {

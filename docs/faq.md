@@ -64,7 +64,6 @@ TSS covers classes, states, nesting, `@media`, `@container`, `@supports` and the
 
 - `@keyframes`, `@font-face`, `@layer` and `@import`
 - `style()` container queries and `selector()` feature tests
-- global selectors like `body` or `h1` at the top level (inside a class, `& h1 { … }` works)
 - ids
 
 Keep those in a small plain CSS file next to the TSS output, and refer to them by name: `animation: spin Motion.slow linear infinite;` uses a `@keyframes spin` from that file.

@@ -9,7 +9,7 @@ import type { Diagnostic } from 'vscode-languageserver-types';
 import {
     type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
     type TokenRef, type TssAstType, type Value, type ValuePart,
-    type MediaFeature, type MediaQuery, type NestedRule,
+    type MediaFeature, type MediaQuery, type NestedRule, type GlobalRule, isGlobalRule,
     isContainerRule, isFields, isSupportsRule, isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
@@ -54,6 +54,7 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
         if (isDeclaration(node) && isStatic(node)) {
             if (!featureTested(node)) checkDeclaration(node, EMPTY_ENV, model.evaluator, report);
         } else if (isNestedRule(node)) checkSelectors(node, report);
+        else if (isGlobalRule(node)) checkGlobalRule(node, model, report);
         else if (isAtRule(node) && node.query && isStatic(node)) checkAtRuleQuery(node.query, EMPTY_ENV, model, report);
     }
     for (const cls of model.classes) checkPseudoContent(cls, report);
@@ -584,7 +585,7 @@ function topLevelMessage(actual: string): string {
     if (actual === 'import') return 'Imports go at the top of the file, before everything else.';
     if (['@media', '@container', '@supports'].includes(actual)) return `"${actual}" goes inside a class: class Card { ${actual} … { … } }.`;
     if (/^[a-z][\w-]*$/.test(actual)) {
-        return `Unexpected "${actual}". A file holds tokens, interfaces, themes, types, classes, let, functions, mixins and loops; global selectors like "${actual} { … }" are not supported yet.`;
+        return `Unexpected "${actual}". Styles for elements go in a global block: global { ${actual} { … } }.`;
     }
     return `Unexpected ${found(actual)}.`;
 }
@@ -610,7 +611,26 @@ export function parsingMessage(raw: string): string {
 
 // ---------------------------------------------------------------- selectors
 
-function checkSelectors(rule: NestedRule, report: Report) {
+function checkGlobalRule(rule: GlobalRule, model: Model, report: Report) {
+    const classes = new Map(model.classes.map(c => [c.cssName, c.name]));
+    for (const selector of selectorTexts(rule)) {
+        if (selector.includes('&')) {
+            report(rule, `"&" stands for the class in a nested rule, and a global rule has none: write the selector in full, like "${selector.replace(/&/g, '').trim() || 'body'}".`, 'error', 'selectors');
+            return;
+        }
+        const bare = selector.replace(/"[^"]*"|'[^']*'|\[[^\]]*\]/g, '');
+        for (const m of bare.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
+            const name = classes.get(m[1]);
+            if (name) {
+                report(rule, `".${m[1]}" is the class "${name}": style it in the class, so its checks and types apply.`, 'error', 'selectors');
+                return;
+            }
+        }
+    }
+    checkSelectors(rule, report);
+}
+
+function checkSelectors(rule: NestedRule | GlobalRule, report: Report) {
     for (const selector of selectorTexts(rule)) {
         let precise = false;
         for (const pseudo of pseudosIn(selector)) {

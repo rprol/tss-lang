@@ -47,7 +47,7 @@ class Card {
 | `Unexpected character "…".` | Remove it; TSS has no use for it. |
 | `"@keyframes" is not supported yet. Keep it in a plain CSS file next to the TSS output.` | See [what isn't supported yet](faq.md#what-isnt-supported-yet). |
 | `"@media" goes inside a class: class Card { @media … { … } }.` | Queries style a class, so they are written in its body. |
-| `Unexpected "body". A file holds tokens, …; global selectors like "body { … }" are not supported yet.` | Style elements through a class (`class Page { & h1 { … } }`), or keep global rules in a plain CSS file. |
+| `Unexpected "body". Styles for elements go in a global block: global { body { … } }.` | Put element styles in a [global block](global-styles.md). |
 | `The type goes after the name: write "md: length = …;".` | Write tokens as `name: type = value;`. |
 | `Functions are declared with "function": write "function half(…)".` | Use the keyword `function`. |
 

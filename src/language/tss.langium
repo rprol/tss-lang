@@ -7,7 +7,7 @@ Import:
     'import' path=QUOTED ';';
 
 TopElement:
-    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop;
+    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop | GlobalBlock;
 
 // ---------------------------------------------------------------- tokens
 
@@ -70,6 +70,18 @@ SelectorPart returns string:
     | '=' | '^=' | '$=' | '*=' | '~=' | '|='
     | Name | DIMENSION | QUOTED
     | '(' (SelectorPart | ',')* ')';
+
+// ---------------------------------------------------------------- global rules
+
+// Base styles for elements: `global { body { … } h1, h2 { … } }`.
+GlobalBlock:
+    'global' '{' rules+=GlobalRule* '}';
+
+GlobalRule:
+    selectors+=GlobalSelector (',' selectors+=GlobalSelector)* '{' members+=ClassMember* '}';
+
+GlobalSelector returns string:
+    SelectorPart+;
 
 // ---------------------------------------------------------------- media
 
@@ -235,7 +247,7 @@ QualifiedName returns string:
 // Keywords are valid names too, so `color` works as a property or token name.
 Name returns string:
     IDENT | PrimitiveType | 'tokens' | 'class' | 'extends' | 'implements' | 'interface'
-    | 'theme' | 'default' | 'dark' | 'type' | 'variants' | 'fields';
+    | 'theme' | 'default' | 'dark' | 'type' | 'variants' | 'fields' | 'global';
 
 // ---------------------------------------------------------------- terminals
 

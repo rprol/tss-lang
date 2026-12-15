@@ -4,7 +4,7 @@
  */
 import type { AstNode } from 'langium';
 import {
-    type ClassMember, type Declaration, type ForLoop, type Interface, type MediaQuery, type Mixin, type StyleClass,
+    type ClassMember, type Declaration, type ForLoop, type GlobalRule, isGlobalBlock, type Interface, type MediaQuery, type Mixin, type StyleClass,
     type Stylesheet, type Theme, type NestedRule, type UseMixin, type VariantAxis, type VariantCase, type Variants,
     isContainerRule, isDeclaration, isFields, isForLoop, isMediaRule, isNestedRule, isStyleClass, isSupportsRule, isTheme, isUseMixin, isVariants, type AtRule
 } from './generated/ast.js';
@@ -111,6 +111,14 @@ export interface ResolvedClass {
     variantRules: Map<string, RuleEntry>;
 }
 
+/** A rule of a `global { … }` block: base styles for elements. */
+export interface ResolvedGlobal {
+    node: GlobalRule;
+    /** The selectors as written: `body`, `h1, h2` … */
+    selectors: string[];
+    rules: Map<string, RuleEntry>;
+}
+
 export interface Problem {
     node: AstNode;
     message: string;
@@ -148,8 +156,8 @@ export interface Context {
     mixins?: Mixin[];
 }
 
-/** The selectors of a nested rule, as written (whitespace collapsed). */
-export function selectorTexts(rule: NestedRule): string[] {
+/** The selectors of a nested or global rule, as written (whitespace collapsed). */
+export function selectorTexts(rule: NestedRule | GlobalRule): string[] {
     const nodes = GrammarUtils.findNodesForProperty(rule.$cstNode, 'selectors');
     return nodes.map(n => normalizeSelector(n.text));
 }
@@ -171,6 +179,7 @@ export function caseSelectors(attribute: string, option: string, isDefault: bool
 
 export class Model {
     readonly classes: ResolvedClass[] = [];
+    readonly globals: ResolvedGlobal[] = [];
     readonly problems: Problem[] = [];
     readonly themes = new Map<Interface, Theme[]>();
     /** Interfaces that some class implements (contracts). */
@@ -206,6 +215,8 @@ export class Model {
                 if (cls) this.classes.push(cls);
             } else if (isForLoop(element)) {
                 this.expandLoop(element, EMPTY_ENV, []);
+            } else if (isGlobalBlock(element)) {
+                for (const rule of element.rules) this.globals.push(this.buildGlobal(rule));
             }
         }
     }
@@ -257,6 +268,13 @@ export class Model {
         return cls;
     }
 
+    buildGlobal(node: GlobalRule): ResolvedGlobal {
+        const rules = new Map<string, RuleEntry>();
+        const global: ResolvedGlobal = { node, selectors: selectorTexts(node), rules };
+        this.addMembers(undefined, node.members, { selectors: ['&'], media: [], env: EMPTY_ENV, rules, node });
+        return global;
+    }
+
     rule(ctx: Context, node: AstNode): RuleEntry {
         const key = ruleKey(ctx.media, ctx.selectors);
         let rule = ctx.rules.get(key);
@@ -267,7 +285,8 @@ export class Model {
         return rule;
     }
 
-    addMembers(cls: ResolvedClass, members: ClassMember[], ctx: Context) {
+    /** Add members to the rules of a class, or of a global rule when `cls` is undefined. */
+    addMembers(cls: ResolvedClass | undefined, members: ClassMember[], ctx: Context) {
         for (const member of members) {
             if (isDeclaration(member)) {
                 if (!member.property || !member.value) continue;
@@ -280,10 +299,15 @@ export class Model {
             } else if (isUseMixin(member)) {
                 this.useMixin(cls, member, ctx);
             } else if (isFields(member)) {
-                if (ctx.mixins?.length) this.reportIn(ctx, member, 'Mixins can\'t declare fields: put them in the class.');
+                if (!cls) this.reportIn(ctx, member, 'Fields belong to a class: global rules can\'t have them.');
+                else if (ctx.mixins?.length) this.reportIn(ctx, member, 'Mixins can\'t declare fields: put them in the class.');
                 else if (ctx.nested) this.report(ctx.reportAt ?? member, 'Fields must be written directly in the class body.');
                 else if (cls.node.template) this.report(member, 'Generated classes can\'t have fields yet.');
             } else if (isVariants(member)) {
+                if (!cls) {
+                    this.reportIn(ctx, member, 'Variants belong to a class: global rules can\'t have them.');
+                    continue;
+                }
                 if (ctx.mixins?.length) {
                     this.reportIn(ctx, member, 'Mixins can\'t declare variants: put them in the class.');
                     continue;
@@ -310,7 +334,7 @@ export class Model {
     // ------------------------------------------------------------ mixins
 
     /** Apply a mixin where `use` is written, so later declarations override it. */
-    private useMixin(cls: ResolvedClass, use: UseMixin, ctx: Context) {
+    private useMixin(cls: ResolvedClass | undefined, use: UseMixin, ctx: Context) {
         const mixin = use.mixin?.ref;
         const stack = ctx.mixins ?? [];
         if (!mixin || stack.includes(mixin)) return; // unknown (linker) or a cycle (program checks)

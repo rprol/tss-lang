@@ -5,7 +5,7 @@ import type { Interface, StyleClass, Stylesheet, Theme } from './generated/ast.j
 import { isFields } from './generated/ast.js';
 import { fieldProperty, type FoundField } from './evaluate.js';
 import { isTypeAlias } from './generated/ast.js';
-import { composeSelectors, getModel, type Model, type ResolvedClass, type RuleEntry } from './model.js';
+import { composeSelectors, getModel, type Model, type ResolvedClass, type ResolvedGlobal, type RuleEntry } from './model.js';
 import { customProperty, kebab } from './types.js';
 import { allElements } from './imports.js';
 
@@ -14,6 +14,10 @@ const indent = (text: string, depth: number) => text.split('\n').map(line => (li
 export function generateCss(root: Stylesheet): string {
     const model = getModel(root);
     const blocks: string[] = [...themeCss(model)];
+    for (const global of model.globals) {
+        const css = globalCss(global, model);
+        if (css) blocks.push(css);
+    }
     for (const cls of model.classes) {
         const css = classCss(cls, model);
         if (css) blocks.push(css);
@@ -50,15 +54,20 @@ function themeLines(theme: Theme, iface: Interface, model: Model): string[] {
 }
 
 export function classCss(cls: ResolvedClass, model: Model): string {
-    const body = printRules([...cls.rules.values(), ...cls.variantRules.values()], 0, cls, model);
+    const body = printRules([...cls.rules.values(), ...cls.variantRules.values()], 0, [`.${cls.cssName}`], model);
     if (!body) return '';
     const header = cls.parent ? `/* extends ${cls.parent.name} */\n` : '';
     return header + body;
 }
 
-function printRule(rule: RuleEntry, cls: ResolvedClass, model: Model): string {
+export function globalCss(global: ResolvedGlobal, model: Model): string {
+    return printRules([...global.rules.values()], 0, global.selectors, model);
+}
+
+/** One rule; `base` is what `&` stands for (`.card`, or the selectors of a global rule). */
+function printRule(rule: RuleEntry, base: string[], model: Model): string {
     if (rule.decls.size === 0) return '';
-    const selector = composeSelectors([`.${cls.cssName}`], rule.selectors).join(', ');
+    const selector = composeSelectors(base, rule.selectors).join(', ');
     const lines = [...rule.decls.values()].map(({ property, decl, env }) => {
         const value = model.evaluator.lenientValueText(decl.value, env);
         return `  ${property}: ${value}${decl.important ? ' !important' : ''};`;
@@ -67,12 +76,12 @@ function printRule(rule: RuleEntry, cls: ResolvedClass, model: Model): string {
 }
 
 /** Plain rules first, then one block per at-rule (@media, @container, @supports), in order of first use. */
-function printRules(rules: RuleEntry[], depth: number, cls: ResolvedClass, model: Model): string {
+function printRules(rules: RuleEntry[], depth: number, base: string[], model: Model): string {
     const blocks: string[] = [];
     const groups = new Map<string, RuleEntry[]>();
     for (const rule of rules) {
         if (rule.media.length === depth) {
-            const css = printRule(rule, cls, model);
+            const css = printRule(rule, base, model);
             if (css) blocks.push(css);
         } else {
             const query = rule.media[depth];
@@ -82,7 +91,7 @@ function printRules(rules: RuleEntry[], depth: number, cls: ResolvedClass, model
         }
     }
     for (const [query, group] of groups) {
-        const inner = printRules(group, depth + 1, cls, model);
+        const inner = printRules(group, depth + 1, base, model);
         if (inner) blocks.push(`${query} {\n${indent(inner, 1)}\n}`);
     }
     return blocks.join('\n\n');
