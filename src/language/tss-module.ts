@@ -4,13 +4,14 @@
 import { type Module, inject } from 'langium';
 import {
     createDefaultModule, createDefaultSharedModule, type DefaultSharedModuleContext,
-    type LangiumServices, type LangiumSharedServices, type PartialLangiumServices
+    type LangiumServices, type LangiumSharedServices, type PartialLangiumServices, type PartialLangiumSharedServices
 } from 'langium/lsp';
 import { TssGeneratedModule, TssGeneratedSharedModule, TssLanguageMetaData } from './generated/module.js';
 import { TssScopeComputation } from './tss-scope.js';
 import { TssLinker } from './tss-linker.js';
 import { registerValidationChecks, TssDocumentValidator } from './tss-validator.js';
 import { TssHoverProvider } from './tss-hover.js';
+import { TssWorkspaceManager } from './builtins.js';
 
 export type TssServices = LangiumServices;
 
@@ -33,8 +34,14 @@ export const TssModule: Module<TssServices, PartialLangiumServices> = {
     }
 };
 
+export const TssSharedModule: Module<LangiumSharedServices, PartialLangiumSharedServices> = {
+    workspace: {
+        WorkspaceManager: shared => new TssWorkspaceManager(shared)
+    }
+};
+
 export function createTssServices(context: DefaultSharedModuleContext): { shared: LangiumSharedServices; Tss: TssServices } {
-    const shared = inject(createDefaultSharedModule(context), TssGeneratedSharedModule);
+    const shared = inject(createDefaultSharedModule(context), TssGeneratedSharedModule, TssSharedModule);
     const Tss = inject(createDefaultModule({ shared }), TssGeneratedModule, TssModule);
     shared.ServiceRegistry.register(Tss);
     registerValidationChecks(Tss);

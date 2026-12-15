@@ -153,6 +153,8 @@ class Card {
 4:3 error In pad(): Cannot multiply px by px: one side must be a plain number.
 ```
 
+The [layout library](layout-library.md) has ready-made mixins for common layouts.
+
 ## Loops
 
 `for` generates classes. A class inside a loop needs a template name like `` `p-${name}` ``, which is kebab-cased. Loops can go over:

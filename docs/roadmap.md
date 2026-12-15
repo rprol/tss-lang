@@ -7,20 +7,6 @@ nav_order: 10
 
 Ideas for the next versions. Nothing here works yet.
 
-## A layout mixin library
-
-Ready-made, typed layout primitives:
-
-- `stack(gap)`: vertical rhythm with `gap`.
-- `cluster(gap, justify)`: wrapping rows of items.
-- `sidebar(width, gap)`: a fixed-width side next to a flexible main area.
-- `autoGrid(min)`: `repeat(auto-fill, minmax(min, 1fr))`.
-- `masonry(columns)`: `display: grid-lanes`, with an `@supports` fallback to columns for browsers without it.
-
-```scss
-class Gallery { use masonry(3); }
-```
-
 ## Imports
 
 `import "tokens.tss";` to share tokens, themes and mixins between files, with checks across files in the editor.

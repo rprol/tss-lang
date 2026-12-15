@@ -13,6 +13,7 @@ class Card extends Base { background: Palette.bg; colour: red;
 tokens Space: length { sm = 4px; md = Space.sm * 2; }
 dark theme Dark implements Palette { bg = black; }
 class Box extends Base { margin: Space.md; }
+class Column { use stack(Space.sm); }
 `;
 const uri = 'file:///virtual/test.tss';
 
@@ -33,6 +34,7 @@ describe('language server', () => {
     it('publishes friendly diagnostics', () => {
         const messages = diagnostics.diagnostics.map((d: any) => d.message);
         expect(messages).toContain('Unknown CSS property "colour". Did you mean "color"?');
+        expect(messages.filter((m: string) => /mixin/.test(m))).toEqual([]);
         expect(messages.some((m: string) => /Unexpected ";"/.test(m))).toBe(true);
     });
 
@@ -74,6 +76,10 @@ describe('language server', () => {
         const text = await hover(8, 7);
         expect(text).toContain('class **Box** → `.box`, extends Base');
         expect(text).toContain('```css\n/* extends Base */\n.box {\n  padding: 8px;\n  margin: 8px;\n}\n```');
+    });
+
+    it('knows the layout library', async () => {
+        expect(await hover(9, 20)).toBe('```scss\nmixin stack(space: length = 1rem)\n```');
     });
 
     it('completes qualified token names', async () => {

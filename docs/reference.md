@@ -31,6 +31,7 @@ has_children: true
 | Function | `function rem(px: number): length => (px / 16) * 1rem;` | nothing; `rem(24)` is `1.5rem` |
 | Mixin | `mixin center(dir: "row" = "row") { … }` | nothing |
 | use | `use center("column");` | the mixin's body, in place |
+| Layout library | `use stack(1rem);`, `cluster`, `sidebar`, `autoGrid`, `masonry` | see [Layout library](layout-library.md) |
 | Loop | ``for (name, size) in Space { class `p-${name}` { … } }`` | `.p-sm { … }`, `.p-md { … }` |
 | Ranges | `1..=4` (inclusive), `0..3` (exclusive) | |
 | Math in values | `(Space.md / 2)`, `(100% - 2rem)` | `4px`, `calc(100% - 2rem)` |

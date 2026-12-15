@@ -144,17 +144,9 @@ class Grid {
   }
 }
 
-class Stack {
-  display: grid;
-  gap: Space.sm;
-}
-
-class Row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: Space.sm;
-}
+// stack and cluster come from the built-in layout library.
+class Stack { use stack(Space.sm); }
+class Row { use cluster(Space.sm); }
 
 class Card implements Surface {
   background: Palette.surface;

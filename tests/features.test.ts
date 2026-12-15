@@ -209,6 +209,34 @@ describe('layout checks', () => {
     });
 });
 
+describe('layout library', () => {
+    it('provides layout mixins in every file', async () => {
+        const out = await css('class Column { use stack(2rem); } class Cards { use autoGrid(12rem); }');
+        expect(out).toContain('.column {\n  display: flex;\n  flex-direction: column;\n  gap: 2rem;\n}');
+        expect(out).toContain('grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));');
+    });
+
+    it('falls back from grid lanes to columns in masonry', async () => {
+        const out = await css('class Gallery { use masonry(4); }');
+        expect(out).toContain('.gallery {\n  columns: 4;\n  column-gap: 1rem;\n}');
+        expect(out).toContain('@supports (display: grid-lanes) {\n  .gallery {\n    display: grid-lanes;');
+    });
+
+    it('lets a mixin in the file take precedence, and checks arguments', async () => {
+        expect(await css('mixin stack { display: grid; } class A { use stack; }')).toContain('.a {\n  display: grid;\n}');
+        expect(messages(await compile('class B { use clusterr; use cluster(red); use cluster(1rem, "middle"); }'))).toEqual([
+            'Unknown mixin "clusterr". Did you mean "cluster"?',
+            'Argument "space" of cluster() must be a length, but got "red".',
+            'Argument "justify" of cluster() must be "start" | "center" | "end" | "space-between", but got "middle".'
+        ]);
+    });
+
+    it('compiles cleanly on its own', async () => {
+        const { BUILTIN_SOURCE } = await import('../out/language/builtins.js');
+        expect((await compile(BUILTIN_SOURCE)).diagnostics).toEqual([]);
+    });
+});
+
 describe('dark themes', () => {
     const PALETTE = 'interface P { bg: color; }\n';
 

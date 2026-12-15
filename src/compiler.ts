@@ -1,6 +1,7 @@
 /**
  * compileString(source, fileName): fresh services per call, so sources never see each other.
  */
+import { createBuiltinDocument } from './language/builtins.js';
 import { EmptyFileSystem, URI } from 'langium';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import { createTssServices } from './language/tss-module.js';
@@ -49,8 +50,10 @@ export async function compileString(source: string, fileName = 'input.tss'): Pro
     const { shared } = createTssServices(EmptyFileSystem);
     const uri = URI.parse(`memory:///${++counter}/${encodeURIComponent(fileName.replace(/^.*[\\/]/, ''))}`);
     const document = shared.workspace.LangiumDocumentFactory.fromString<Stylesheet>(source, uri);
+    const builtins = createBuiltinDocument(shared);
+    shared.workspace.LangiumDocuments.addDocument(builtins);
     shared.workspace.LangiumDocuments.addDocument(document);
-    await shared.workspace.DocumentBuilder.build([document], { validation: true });
+    await shared.workspace.DocumentBuilder.build([builtins, document], { validation: true });
     const diagnostics = (document.diagnostics ?? [])
         .map(toTssDiagnostic)
         .sort((a, b) => a.line - b.line || a.column - b.column || a.message.localeCompare(b.message));
