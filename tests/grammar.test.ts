@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import vsctm from 'vscode-textmate';
 import oniguruma from 'vscode-oniguruma';
+// @ts-expect-error: a plain JavaScript script without types
+import { grammar as textmateGrammar } from '../scripts/textmate-grammar.mjs';
 
 const require = createRequire(import.meta.url);
 const GRAMMAR = 'editors/vscode/syntaxes/tss.tmLanguage.json';
@@ -48,6 +50,10 @@ const files = ['examples', 'tests/fixtures'].flatMap(dir =>
     readdirSync(dir).filter(f => f.endsWith('.tss')).map(f => join(dir, f)));
 
 describe('TextMate grammar', () => {
+    it('is up to date with scripts/textmate-grammar.mjs', () => {
+        expect(readFileSync(GRAMMAR, 'utf8'), 'Run npm run grammar:textmate').toBe(JSON.stringify(textmateGrammar, null, 2) + '\n');
+    });
+
     it.each(files)('%s closes every block and has no invalid scopes', file => {
         const { tokens, depth } = tokenize(readFileSync(file, 'utf8'));
         expect(depth).toBe(1);

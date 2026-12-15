@@ -36,6 +36,7 @@ examples/                demo.tss + index.html, syntax.tss, one *-errors.tss per
 tests/                   vitest suites, fixtures and snapshots
 docs/                    the documentation site (Jekyll)
 scripts/docs-examples.mjs  checks the examples and links in docs/
+scripts/textmate-grammar.mjs  generates the VS Code highlighting grammar
 ```
 
 `src/language/generated/` is produced by `langium generate` (part of `npm run build`) and is not committed.
@@ -72,7 +73,7 @@ Read the updated outputs before committing: they are what readers will trust. Re
 ## Changing the grammar
 
 1. Edit `src/language/tss.langium`, then `npm run build` (it runs `langium generate`).
-2. Update the TextMate grammar in `editors/vscode/syntaxes/tss.tmLanguage.json` so highlighting follows, and add a scope check to `tests/grammar.test.ts`.
+2. Update the highlighting so it follows: edit `scripts/textmate-grammar.mjs` (never the generated `editors/vscode/syntaxes/tss.tmLanguage.json`), run `npm run grammar:textmate`, and add a scope check to `tests/grammar.test.ts`. The tests fail if the JSON is out of date.
 3. Check for new parser ambiguities:
 
    ```sh

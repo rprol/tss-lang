@@ -52,6 +52,7 @@
     "example": "npm run build && node out/cli/main.js examples/demo.tss --dts",
     "docs:check": "npm run build && node scripts/docs-examples.mjs",
     "docs:update": "npm run build && node scripts/docs-examples.mjs --write",
+    "grammar:textmate": "node scripts/textmate-grammar.mjs",
     "prepublishOnly": "npm test",
     "version": "cd editors/vscode && npm version --no-git-tag-version --allow-same-version \"$npm_package_version\" && git add package.json package-lock.json"
   },
