@@ -54,6 +54,8 @@ jobs:
             package-lock.json
             editors/vscode/package-lock.json
       - run: npm ci
+      # The extension bundles the language server from src/, which needs the generated parser.
+      - run: npm run langium:generate
       - run: npm ci
         working-directory: editors/vscode
       - run: npm run check
