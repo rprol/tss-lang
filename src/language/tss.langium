@@ -150,7 +150,7 @@ LetDecl:
     'let' name=IDENT (':' type=TypeExpr)? '=' value=Expression ';';
 
 FnDecl:
-    'fn' name=IDENT '(' (params+=Param (',' params+=Param)*)? ')' (':' returnType=TypeExpr)? '=>' body=Expression ';';
+    'function' name=IDENT '(' (params+=Param (',' params+=Param)*)? ')' (':' returnType=TypeExpr)? '=>' body=Expression ';';
 
 Param:
     name=IDENT (':' type=TypeExpr)? ('=' default=Expression)?;

@@ -1,7 +1,7 @@
 // TSS demo: the page in index.html is styled only by this file.
 // Compile it with `npm run example` (writes demo.css and demo.tss.d.ts).
 
-fn rem(px: number): length => (px / 16) * 1rem;
+function rem(px: number): length => (px / 16) * 1rem;
 
 // ---------------------------------------------------------------- tokens
 

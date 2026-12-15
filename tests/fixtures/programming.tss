@@ -5,8 +5,8 @@ let scale: length[] = [4px, 8px, 16px];
 let fonts = ["Inter", system-ui, sans-serif];
 let columns = 3;
 
-fn rem(px: number): length => (px / 16) * 1rem;
-fn pick(n: number, d: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { d };
+function rem(px: number): length => (px / 16) * 1rem;
+function pick(n: number, d: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { d };
 
 mixin center(direction: "row" | "column" = "row") {
   display: flex;

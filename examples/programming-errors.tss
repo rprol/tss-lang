@@ -1,4 +1,4 @@
-// Milestone 6 mistakes: let, fn, mixins and loops.
+// Milestone 6 mistakes: let, function, mixins and loops.
 
 tokens Space { sm: length = 4px; md: length = 8px; }
 
@@ -8,11 +8,11 @@ let a = b;                                     // error: a refers to itself
 let b = a;
 let sizes = [1, 2, 3];
 
-fn rem(px: number): length => (px / 16) * 1rem;
-fn half(x: length): length => x / 2px;         // error: returns a plain number (seen at the call)
-fn bad(x: length): length => x + 2;            // error: plain number + unit
-fn loop(n: number): number => loop(n);         // error: recursion
-fn split(n: number): number => n / 0;          // error: division by zero
+function rem(px: number): length => (px / 16) * 1rem;
+function half(x: length): length => x / 2px;         // error: returns a plain number (seen at the call)
+function bad(x: length): length => x + 2;            // error: plain number + unit
+function loop(n: number): number => loop(n);         // error: recursion
+function split(n: number): number => n / 0;          // error: division by zero
 
 mixin pad(size: length = 4px) { padding: size; margin: 12pxx; }   // reported at each use
 mixin center(direction: "row" | "column" = "row") { display: flex; flex-direction: direction; }

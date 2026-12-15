@@ -78,6 +78,12 @@ class A { padding: Space.sm Space.lg; transition: color Motion.fast; }`;
         expect(messages(await compile('class Base { color: red; } class A extends Bsae { color: red; }'))).toEqual(['Unknown class "Bsae". Did you mean "Base"?']);
     });
 
+    it('hints at "function" when a declaration uses "fn"', async () => {
+        expect(diag(await compile('fn rem(px: number): length => px / 16 * 1rem;'))).toEqual([
+            '1:1 error Functions are declared with "function": write "function rem(…)".'
+        ]);
+    });
+
     it('hints at the token syntax for the old order', async () => {
         const result = await compile('tokens T {\n  color primary = red;\n}');
         expect(diag(result)).toEqual(['2:9 error The type goes after the name: write "primary: color = …;".']);
@@ -376,9 +382,9 @@ describe('let and expressions', () => {
 
 describe('functions', () => {
     const FNS = `
-fn rem(px: number): length => (px / 16) * 1rem;
-fn pick(n: number, d: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { d };
-fn half(x: length): length => x / 2px;
+function rem(px: number): length => (px / 16) * 1rem;
+function pick(n: number, d: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { d };
+function half(x: length): length => x / 2px;
 `;
     it('calls functions in values and expressions', async () => {
         const out = await css(FNS + 'let big = rem(32); class A { font-size: rem(24); margin: pick(3) pick(1) pick(0) pick(0, 1px); padding: big; }');
@@ -395,11 +401,11 @@ fn half(x: length): length => x / 2px;
     });
 
     it('checks bodies once with sample values', async () => {
-        expect(messages(await compile('fn f(x: length): length => x * 2px;'))).toEqual(['Cannot multiply px by px: one side must be a plain number. (checked with x = 1px)']);
+        expect(messages(await compile('function f(x: length): length => x * 2px;'))).toEqual(['Cannot multiply px by px: one side must be a plain number. (checked with x = 1px)']);
     });
 
     it('rejects recursion', async () => {
-        expect(messages(await compile('fn f(n: number): number => g(n); fn g(n: number): number => f(n);')))
+        expect(messages(await compile('function f(n: number): number => g(n); function g(n: number): number => f(n);')))
             .toEqual(['Function "f" calls itself: f → g → f. Recursion is not supported.']);
     });
 });

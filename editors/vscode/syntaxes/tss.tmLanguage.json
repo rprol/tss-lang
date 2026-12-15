@@ -25,7 +25,7 @@
       "include": "#let"
     },
     {
-      "include": "#fn"
+      "include": "#function"
     },
     {
       "include": "#mixin"
@@ -706,9 +706,9 @@
         }
       ]
     },
-    "fn": {
+    "function": {
       "name": "meta.function.tss",
-      "begin": "\\b(fn)\\s+([A-Za-z_][\\w-]*)",
+      "begin": "\\b(function)\\s+([A-Za-z_][\\w-]*)",
       "end": ";",
       "beginCaptures": {
         "1": {

@@ -20,7 +20,7 @@ export const text = (t: string, quoted = false, type?: PrimitiveType): TssValue 
 export const bool = (b: boolean): TssValue => ({ kind: 'bool', b });
 export const list = (items: TssValue[]): TssValue => ({ kind: 'list', items });
 
-/** A static TSS type, as written after `:` in let/fn/param declarations. */
+/** A static TSS type, as written after `:` in let/function/param declarations. */
 export type TssType =
     | { kind: 'prim'; name: PrimitiveType }
     | { kind: 'union'; options: string[]; alias?: string }

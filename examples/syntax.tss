@@ -17,11 +17,11 @@ interface Surface { background: Palette; padding: Space; }
 // Types for variants and parameters
 type Size = "sm" | "md" | "lg";
 
-// Programming: let, fn, mixin
+// Programming: let, function, mixin
 let scale: length[] = [4px, 8px, 16px];
 let fonts = [Type.family, system-ui, sans-serif];
-fn rem(px: number): length => (px / 16) * 1rem;
-fn pick(n: number, fallback: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { fallback };
+function rem(px: number): length => (px / 16) * 1rem;
+function pick(n: number, fallback: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { fallback };
 mixin center(direction: "row" | "column" = "row") {
   display: flex;
   flex-direction: direction;

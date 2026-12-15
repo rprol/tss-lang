@@ -24,7 +24,7 @@ nav_order: 10
 | Media query | `@media (width >= Bp.md) { … }` | `@media (width >= 768px) { .x { … } }` |
 | Variants | <code>variants { size: Size = "md" { sm { … } md { } } }</code> | `.x[data-size="sm"]`, `.x:not([data-size]), .x[data-size="md"]` |
 | let | `let scale: length[] = [4px, 8px];` | nothing; `scale[1]` is `8px` |
-| Function | `fn rem(px: number): length => (px / 16) * 1rem;` | nothing; `rem(24)` is `1.5rem` |
+| Function | `function rem(px: number): length => (px / 16) * 1rem;` | nothing; `rem(24)` is `1.5rem` |
 | Mixin | `mixin center(dir: "row" = "row") { … }` | nothing |
 | use | `use center("column");` | the mixin's body, in place |
 | Loop | ``for (name, size) in Space { class `p-${name}` { … } }`` | `.p-sm { … }`, `.p-md { … }` |
@@ -35,7 +35,7 @@ nav_order: 10
 
 ## Keywords
 
-`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `type`, `variants`, `let`, `fn`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
+`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `type`, `variants`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
 
 ## Design rules
 

@@ -439,8 +439,11 @@ export function friendlySyntaxErrors(diagnostics: Diagnostic[], source: string):
         let message = code === DocumentValidator.LexingError
             ? lexingMessage(d, lineText)
             : parsingMessage(typeof d.message === 'string' ? d.message : d.message.value);
+        const shortFn = /^\s*fn\s+([A-Za-z_][\w-]*)/.exec(lineText);
         const legacy = PRIMITIVE.exec(lineText);
-        if (legacy) {
+        if (shortFn) {
+            message = `Functions are declared with "function": write "function ${shortFn[1]}(…)".`;
+        } else if (legacy) {
             message = `The type goes after the name: write "${legacy[2]}: ${legacy[1]} = …;".`;
         }
         out.push({ ...d, message });

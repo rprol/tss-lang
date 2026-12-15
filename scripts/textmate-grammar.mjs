@@ -23,7 +23,7 @@ export const grammar = {
   name: 'TSS',
   scopeName: 'source.tss',
   fileTypes: ['tss'],
-  patterns: inc('comments', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'fn', 'mixin', 'class', 'for'),
+  patterns: inc('comments', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for'),
   repository: {
     comments: {
       patterns: [
@@ -279,9 +279,9 @@ export const grammar = {
         { name: 'punctuation.separator.parameter.tss', match: ',' }
       ]
     },
-    fn: {
+    function: {
       name: 'meta.function.tss',
-      begin: String.raw`\b(fn)\s+(` + NAME + ')',
+      begin: String.raw`\b(function)\s+(` + NAME + ')',
       end: ';',
       beginCaptures: { '1': { name: 'storage.type.function.tss' }, '2': { name: 'entity.name.function.tss' } },
       endCaptures: { '0': { name: 'punctuation.terminator.tss' } },

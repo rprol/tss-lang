@@ -23,7 +23,7 @@ src/language/
   tss-scope.ts           exports top-level names, and members as "Group.member"
   tss-linker.ts          friendly unresolved-reference messages
   tss-validator.ts       value/type/theme/contract/variant/selector/media checks, parse errors
-  program-validator.ts   let/fn/mixin/use/for checks, checks of expanded code
+  program-validator.ts   let/function/mixin/use/for checks, checks of expanded code
   design-lint.ts         token recommendations (warnings)
   evaluate.ts            compile-time evaluator with typed runtime values
   model.ts               inheritance, body merging, variants, themes, selectors, loops, mixins

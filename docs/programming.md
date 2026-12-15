@@ -67,12 +67,12 @@ class Box {
 
 ## Functions
 
-`fn name(params): type => expression;` Parameters can have types and defaults. The number of arguments, their types and the return type are checked. Functions can't call themselves.
+`function name(params): type => expression;` Parameters can have types and defaults. The number of arguments, their types and the return type are checked. Functions can't call themselves.
 
 <!-- check -->
 ```scss
-fn rem(px: number): length => (px / 16) * 1rem;
-fn pick(n: number, fallback: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { fallback };
+function rem(px: number): length => (px / 16) * 1rem;
+function pick(n: number, fallback: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { fallback };
 
 tokens Type { body: length = rem(16); title: length = rem(32); }
 
@@ -93,15 +93,15 @@ Each function body is also checked once with sample values of its parameter type
 
 <!-- check -->
 ```scss
-fn double(x: length): length => x * 2px;
-fn half(x: length): length => x / 2px;
+function double(x: length): length => x * 2px;
+function half(x: length): length => x / 2px;
 
 tokens Space { md: length = 8px; }
 class Box { width: half(Space.md); }
 ```
 
 ```text
-1:33 error Cannot multiply px by px: one side must be a plain number. (checked with x = 1px)
+1:39 error Cannot multiply px by px: one side must be a plain number. (checked with x = 1px)
 5:20 error half() must return a length, but returned "4".
 ```
 

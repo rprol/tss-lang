@@ -1,9 +1,9 @@
 6:23 error "wrong" is declared as length[], but its value is "4px, 1s".
 7:9 error "b" refers to itself: b → a → b.
 8:9 error "a" refers to itself: a → b → a.
-13:30 error Cannot add "1px" and "2": give the plain number a unit. (checked with x = 1px)
-14:4 error Function "loop" calls itself: loop → loop. Recursion is not supported.
-15:32 error Division by zero in "1 / 0". (checked with n = 1)
+13:36 error Cannot add "1px" and "2": give the plain number a unit. (checked with x = 1px)
+14:10 error Function "loop" calls itself: loop → loop. Recursion is not supported.
+15:38 error Division by zero in "1 / 0". (checked with n = 1)
 19:7 error Mixin "first" uses itself: first → second → first.
 24:3 error In pad(): Invalid value "12pxx" for "margin".
 25:14 error Argument "direction" of center() must be "row" | "column", but got "diagonal".

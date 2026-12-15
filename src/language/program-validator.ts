@@ -1,5 +1,5 @@
 /**
- * let / fn / mixin / use / for checks, and checks of expanded code
+ * let / function / mixin / use / for checks, and checks of expanded code
  * (loops and mixins) with real values.
  */
 import { AstUtils, type AstNode } from 'langium';
