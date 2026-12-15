@@ -202,15 +202,16 @@ export const grammar = {
     },
     'theme-block': {
       name: 'meta.theme.tss',
-      begin: String.raw`\b(?:(default)\s+)?(theme)\s+(` + NAME + String.raw`)\s+(implements)\s+(` + NAME + String.raw`)\s*(\{)`,
+      begin: String.raw`\b(?:(default)\s+)?(?:(dark)\s+)?(theme)\s+(` + NAME + String.raw`)\s+(implements)\s+(` + NAME + String.raw`)\s*(\{)`,
       end: String.raw`\}`,
       beginCaptures: {
         '1': { name: 'storage.modifier.default.tss' },
-        '2': { name: 'storage.type.theme.tss' },
-        '3': { name: 'entity.name.type.theme.tss' },
-        '4': { name: 'storage.modifier.implements.tss' },
-        '5': { name: 'entity.other.inherited-class.tss' },
-        '6': { name: 'punctuation.section.block.begin.tss' }
+        '2': { name: 'storage.modifier.dark.tss' },
+        '3': { name: 'storage.type.theme.tss' },
+        '4': { name: 'entity.name.type.theme.tss' },
+        '5': { name: 'storage.modifier.implements.tss' },
+        '6': { name: 'entity.other.inherited-class.tss' },
+        '7': { name: 'punctuation.section.block.begin.tss' }
       },
       endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
       patterns: [

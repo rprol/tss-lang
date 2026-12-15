@@ -137,6 +137,27 @@ describe('themes', () => {
     });
 });
 
+describe('dark themes', () => {
+    const PALETTE = 'interface P { bg: color; }\n';
+
+    it('also applies a dark theme when the system prefers dark and no theme is chosen', async () => {
+        const out = await css(PALETTE + 'default theme Light implements P { bg = white; }\ndark theme Dark implements P { bg = black; }');
+        expect(out).toContain('[data-theme="dark"] {\n  --p-bg: black;\n}');
+        expect(out).toContain('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n    --p-bg: black;\n  }\n}');
+    });
+
+    it('keeps "dark" usable as a CSS value', async () => {
+        expect(await css('class A { color-scheme: light dark; }')).toContain('color-scheme: light dark;');
+    });
+
+    it('rejects a dark default and two dark themes', async () => {
+        expect(messages(await compile(PALETTE + 'dark theme Dark implements P { bg = black; }\ntheme Light implements P { bg = white; }')))
+            .toEqual(['Theme "Dark" is the default for "P", so "dark" has no effect. Make another theme the default.']);
+        expect(messages(await compile(PALETTE + 'default theme L implements P { bg = white; }\ndark theme D implements P { bg = black; }\ndark theme E implements P { bg = #222; }')))
+            .toEqual(['Only one theme can be the dark theme for "P", but "D" already is.']);
+    });
+});
+
 describe('contracts', () => {
     const SURFACE = PALETTE + `
 tokens Space { sm: length = 4px; md: length = 8px; }

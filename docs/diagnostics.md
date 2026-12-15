@@ -158,6 +158,8 @@ default theme Dark implements Palette { bg = black; txt = white; }
 | `"Palette" has no member "txt", so theme "Dark" can't set it. Did you mean "text"?` | Fix the name, or add the member to the interface. |
 | `Theme "Light" sets text to "12px", but Palette.text is a color.` | Fix the value. |
 | `text is declared as length here, but Palette.text is a color.` | Remove the type in the theme (the interface decides it), or fix it. |
+| `Theme "Dark" is the default for "Palette", so "dark" has no effect. Make another theme the default.` | A [dark theme](themes-and-contracts.md#automatic-dark-mode) applies on dark systems on top of the default; mark another theme `default`. |
+| `Only one theme can be the dark theme for "Palette", but "Dark" already is.` | Remove `dark` from all but one theme. |
 | `Only one theme can be the default for "Palette", but "Light" is already the default.` | Remove `default` from all but one theme. Without any `default`, the first theme is the default. |
 | `Theme "Light" can't implement "Surface": background is a rule for classes.` | That interface is a [contract](themes-and-contracts.md#contracts); themes implement interfaces of typed values. |
 | `Palette.bg is used, but no theme implements "Palette", so it has no value.` (warning) | Add a theme for the interface. |

@@ -214,6 +214,13 @@ function checkInterfaces(root: Stylesheet, model: Model, report: Report) {
 function checkThemes(root: Stylesheet, model: Model, report: Report) {
     for (const [iface, themes] of model.themes) {
         const defaults = themes.filter(t => t.default);
+        const darks = themes.filter(t => t.dark);
+        for (const extra of darks.slice(1)) {
+            report(extra, `Only one theme can be the dark theme for "${iface.name}", but "${darks[0].name}" already is.`, 'error', 'dark');
+        }
+        if (darks[0] && darks[0] === model.defaultTheme(iface)) {
+            report(darks[0], `Theme "${darks[0].name}" is the default for "${iface.name}", so "dark" has no effect. Make another theme the default.`, 'error', 'dark');
+        }
         for (const extra of defaults.slice(1)) {
             report(extra, `Only one theme can be the default for "${iface.name}", but "${defaults[0].name}" is already the default.`, 'error', 'default');
         }

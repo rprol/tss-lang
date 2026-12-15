@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,13 +65,21 @@
   </main>
 
   <script>
+    // Without data-theme, the page follows the system setting (the "dark theme" in demo.tss).
+    const root = document.documentElement;
     const toggle = document.getElementById('theme-toggle');
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    const isDark = () => (root.dataset.theme ?? (systemDark.matches ? 'dark' : 'light')) === 'dark';
+    const label = () => {
+      toggle.textContent = isDark() ? 'Light theme' : 'Dark theme';
+      toggle.setAttribute('aria-pressed', String(isDark()));
+    };
     toggle.addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme !== 'dark';
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      toggle.textContent = dark ? 'Light theme' : 'Dark theme';
-      toggle.setAttribute('aria-pressed', String(dark));
+      root.dataset.theme = isDark() ? 'light' : 'dark';
+      label();
     });
+    systemDark.addEventListener('change', label);
+    label();
   </script>
 </body>
 </html>

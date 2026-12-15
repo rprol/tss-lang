@@ -33,7 +33,7 @@ MemberType:
 type Groupish = TokenGroup | Interface;
 
 Theme:
-    default?='default'? 'theme' name=IDENT 'implements' interface=[Interface:IDENT]
+    default?='default'? dark?='dark'? 'theme' name=IDENT 'implements' interface=[Interface:IDENT]
     '{' members+=ThemeMember* '}';
 
 ThemeMember:
@@ -214,7 +214,7 @@ QualifiedName returns string:
 // Keywords are valid names too, so `color` works as a property or token name.
 Name returns string:
     IDENT | PrimitiveType | 'tokens' | 'class' | 'extends' | 'implements' | 'interface'
-    | 'theme' | 'default' | 'type' | 'variants';
+    | 'theme' | 'default' | 'dark' | 'type' | 'variants';
 
 // ---------------------------------------------------------------- terminals
 

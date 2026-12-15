@@ -15,6 +15,7 @@ has_children: true
 | Token types | `color length number percentage time string any` | checked against each property |
 | Interface | `interface Palette { bg: color; }` | nothing |
 | Theme | <code>default theme Light implements Palette { bg = white; }</code> | `:root, [data-theme="light"] { --palette-bg: white; }` |
+| Dark theme | `dark theme Dark implements Palette { … }` | also `@media (prefers-color-scheme: dark) { :root:not([data-theme]) { … } }` |
 | Theme member | `Palette.bg` | `var(--palette-bg)` |
 | Type alias | <code>type Size = "sm" &#124; "md";</code> | a type in the `.d.ts` |
 | Class | `class DangerButton { … }` | `.danger-button { … }` |
@@ -36,7 +37,7 @@ has_children: true
 
 ## Keywords
 
-`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `type`, `variants`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
+`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `dark`, `type`, `variants`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
 
 ## Design rules
 
@@ -54,5 +55,5 @@ These rules are checked by the compiler:
 
 ## Output order
 
-1. Themes: the default theme of each interface, then the others.
+1. Themes: the default theme of each interface, then the others, then the dark theme's `prefers-color-scheme` block.
 2. Classes in source order (loops generate theirs where the loop is). For each class: plain rules in order of first use, then variant rules, then one `@media` block per query, in order of first use.

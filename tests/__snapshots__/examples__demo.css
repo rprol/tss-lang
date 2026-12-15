@@ -26,6 +26,22 @@
   --palette-focus: #1d4ed8;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --palette-bg: #0b1120;
+    --palette-surface: #111827;
+    --palette-text: #e2e8f0;
+    --palette-muted: #94a3b8;
+    --palette-border: #1f2937;
+    --palette-accent: #60a5fa;
+    --palette-on-accent: #0b1120;
+    --palette-danger: #f87171;
+    --palette-success: #4ade80;
+    --palette-warning: #fbbf24;
+    --palette-focus: #1d4ed8;
+  }
+}
+
 .page {
   margin: 0;
   background: var(--palette-bg);

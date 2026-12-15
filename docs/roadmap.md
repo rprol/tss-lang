@@ -37,10 +37,6 @@ Typed data passed from markup, for values that are not variants (`data-progress`
 
 Show a token's value and type, a theme member's values in each theme, and a class's merged declarations when hovering in the editor.
 
-## Automatic dark mode
-
-Generate a `prefers-color-scheme: dark` block from a theme marked as the dark default, alongside `data-theme`.
-
 ## Layout checks
 
 Warnings for declarations that have no effect in context, like `gap` without `display: flex` or `grid`, or `width` on an inline element.

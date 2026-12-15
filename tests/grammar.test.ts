@@ -94,6 +94,8 @@ describe('TextMate grammar', () => {
         ['class A { @media screen and (hover: hover) { color: red; } }', 'and', 'keyword.operator.logical.media.tss'],
         ['default theme Light implements Palette { bg = white; }', 'theme', 'storage.type.theme.tss'],
         ['default theme Light implements Palette { bg = white; }', 'default', 'storage.modifier.default.tss'],
+        ['dark theme Dark implements Palette { bg = black; }', 'dark', 'storage.modifier.dark.tss'],
+        ['dark theme Dark implements Palette { bg = black; }', 'Dark', 'entity.name.type.theme.tss'],
         ['interface Palette { bg: color; }', 'Palette', 'entity.name.type.interface.tss'],
         ['type Size = "sm" | "md";', '|', 'keyword.operator.union.tss'],
         ['class B { variants { size: Size = "md" { sm { padding: 2px; } md { } } } }', 'variants', 'storage.type.variants.tss'],

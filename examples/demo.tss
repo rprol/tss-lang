@@ -66,7 +66,8 @@ default theme Light implements Palette {
   focus = #93c5fd;
 }
 
-theme Dark implements Palette {
+// Also applies when the system prefers dark and the page picked no theme.
+dark theme Dark implements Palette {
   bg = #0b1120;
   surface = #111827;
   text = #e2e8f0;

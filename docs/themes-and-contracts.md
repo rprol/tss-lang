@@ -48,6 +48,51 @@ class Page {
 
 A member may repeat its type (`bg: color = #000;`); it must match the interface.
 
+### Automatic dark mode
+
+Mark one theme `dark` to also apply it when the visitor's system prefers a dark color scheme and the page hasn't chosen a theme with `data-theme`:
+
+<!-- check -->
+```scss
+interface Palette { bg: color; text: color; }
+
+default theme Light implements Palette { bg = white; text = #111; }
+dark theme Dark implements Palette { bg = #111; text = #eee; }
+
+class Page {
+  background: Palette.bg;
+  color: Palette.text;
+}
+```
+
+```css
+:root, [data-theme="light"] {
+  --palette-bg: white;
+  --palette-text: #111;
+}
+
+[data-theme="dark"] {
+  --palette-bg: #111;
+  --palette-text: #eee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --palette-bg: #111;
+    --palette-text: #eee;
+  }
+}
+
+.page {
+  background: var(--palette-bg);
+  color: var(--palette-text);
+}
+```
+
+An explicit `data-theme` always wins, so a theme switch keeps working: `data-theme="light"` shows the light theme even on a dark system. Leave `data-theme` off the page to follow the system. The [live demo](demo/index.html) works this way.
+
+The dark theme can't also be the default, and an interface has at most one dark theme.
+
 ### Theme checks
 
 <!-- check -->

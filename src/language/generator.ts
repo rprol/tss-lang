@@ -1,7 +1,7 @@
 /**
  * AST → CSS and .d.ts.
  */
-import type { Stylesheet } from './generated/ast.js';
+import type { Interface, Stylesheet, Theme } from './generated/ast.js';
 import { isTypeAlias } from './generated/ast.js';
 import { composeSelectors, getModel, type Model, type ResolvedClass, type RuleEntry } from './model.js';
 import { customProperty, kebab } from './types.js';
@@ -27,13 +27,23 @@ function themeCss(model: Model): string[] {
         for (const theme of ordered) {
             const attr = `[data-theme="${kebab(theme.name)}"]`;
             const selector = theme === defaultTheme ? `:root, ${attr}` : attr;
-            const lines = theme.members
-                .filter(m => m.name && m.value && iface.members.some(im => im.name === m.name))
-                .map(m => `  ${customProperty(iface.name, m.name)}: ${model.evaluator.lenientValueText(m.value)};`);
+            const lines = themeLines(theme, iface, model);
             if (lines.length) blocks.push(`${selector} {\n${lines.join('\n')}\n}`);
+        }
+        // A dark theme also applies when the system prefers dark and the page chose no theme.
+        const dark = themes.find(t => t.dark && t !== defaultTheme);
+        if (dark) {
+            const lines = themeLines(dark, iface, model);
+            if (lines.length) blocks.push(`@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n${indent(lines.join('\n'), 1)}\n  }\n}`);
         }
     }
     return blocks;
+}
+
+function themeLines(theme: Theme, iface: Interface, model: Model): string[] {
+    return theme.members
+        .filter(m => m.name && m.value && iface.members.some(im => im.name === m.name))
+        .map(m => `  ${customProperty(iface.name, m.name)}: ${model.evaluator.lenientValueText(m.value)};`);
 }
 
 function classCss(cls: ResolvedClass, model: Model): string {

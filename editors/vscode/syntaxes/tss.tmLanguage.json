@@ -499,25 +499,28 @@
     },
     "theme-block": {
       "name": "meta.theme.tss",
-      "begin": "\\b(?:(default)\\s+)?(theme)\\s+([A-Za-z_][\\w-]*)\\s+(implements)\\s+([A-Za-z_][\\w-]*)\\s*(\\{)",
+      "begin": "\\b(?:(default)\\s+)?(?:(dark)\\s+)?(theme)\\s+([A-Za-z_][\\w-]*)\\s+(implements)\\s+([A-Za-z_][\\w-]*)\\s*(\\{)",
       "end": "\\}",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier.default.tss"
         },
         "2": {
-          "name": "storage.type.theme.tss"
+          "name": "storage.modifier.dark.tss"
         },
         "3": {
-          "name": "entity.name.type.theme.tss"
+          "name": "storage.type.theme.tss"
         },
         "4": {
-          "name": "storage.modifier.implements.tss"
+          "name": "entity.name.type.theme.tss"
         },
         "5": {
-          "name": "entity.other.inherited-class.tss"
+          "name": "storage.modifier.implements.tss"
         },
         "6": {
+          "name": "entity.other.inherited-class.tss"
+        },
+        "7": {
           "name": "punctuation.section.block.begin.tss"
         }
       },
