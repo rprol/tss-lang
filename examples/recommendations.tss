@@ -1,0 +1,39 @@
+// Milestone 4: token recommendations.
+// Hard-coded design values are warnings: this file still compiles.
+
+tokens Space { sm: length = 4px; md: length = 8px; lg: length = 16px; }
+tokens Radius { md: length = 6px; }
+tokens Type { body: length = 1rem; family: string = "Inter"; }
+tokens Motion { fast: time = 150ms; }
+tokens Depth { raised: number = 10; shadow: any = 0 1px 2px rgba(0, 0, 0, 0.2); }
+
+interface Palette { text: color; accent: color; }
+default theme Light implements Palette { text = #111; accent = #3b82f6; }
+
+class Card {
+  padding: 4px 8px;                           // spacing: Space.sm, Space.md
+  margin: 0 auto;                             // neutral: no warning
+  gap: 12px;                                  // spacing: no token has 12px
+  color: #111;                                // color: Palette.text
+  background: tomato;                         // color: named colors count
+  border: 1px solid #ddd;                     // color only (border width is not spacing)
+  border-radius: 6px;                         // radius: Radius.md
+  font-size: 14px;                            // typography
+  font-family: "Inter", system-ui;            // typography: Type.family
+  font-weight: 600;                           // typography
+  transition: color 150ms ease-out;           // motion: Motion.fast
+  z-index: 10;                                // depth: Depth.raised
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);   // depth: one warning, no color warning
+  width: 50%;                                 // neutral: percentages
+  outline-color: currentColor;                // neutral
+}
+
+class Clean {
+  padding: Space.sm Space.md;
+  color: Palette.text;
+  border-radius: Radius.md;
+  font-family: Type.family, system-ui, sans-serif;
+  transition: color Motion.fast ease-out;
+  z-index: Depth.raised;
+  box-shadow: Depth.shadow;
+}

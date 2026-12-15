@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compile, css, diag, messages } from './helpers.js';
+import { allMessages, compile, css, diag, messages } from './helpers.js';
 
 const THEME = `
 tokens Theme {
@@ -277,5 +277,49 @@ class B {
     it('rejects CSS variables in media queries', async () => {
         expect(messages(await compile('interface P { w: length; } theme T implements P { w = 1px; } class B { @media (width >= P.w) { color: red; } }')))
             .toEqual(['Media queries can\'t use CSS variables, so "P.w" won\'t work here. Use a token.']);
+    });
+});
+
+describe('token recommendations', () => {
+    const TOKENS = `
+tokens Space { sm: length = 4px; md: length = 8px; }
+interface Palette { text: color; }
+default theme Light implements Palette { text = #111; }
+`;
+    const lint = async (decls: string) => {
+        const result = await compile(TOKENS + `class A { ${decls} }`);
+        expect(result.errors).toEqual([]);
+        expect(result.css).toBeDefined();
+        return allMessages(result);
+    };
+
+    it('names tokens with the exact value', async () => {
+        expect(await lint('padding: 4px 8px;')).toEqual(['Hard-coded spacing "4px 8px" in padding. Use a token: Space.sm is 4px, Space.md is 8px.']);
+        expect(await lint('color: #111;')).toEqual(['Hard-coded color "#111" in color. Use a token: Palette.text is #111.']);
+    });
+
+    it('suggests a token type otherwise', async () => {
+        expect(await lint('gap: 12px;')).toEqual(['Hard-coded spacing "12px" in gap. Consider a length token.']);
+        expect(await lint('transition: color 150ms;')).toEqual(['Hard-coded motion "150ms" in transition. Consider a time token.']);
+        expect(await lint('border-radius: 3px;')).toEqual(['Hard-coded radius "3px" in border-radius. Consider a length token.']);
+        expect(await lint('font-weight: 600;')).toEqual(['Hard-coded typography "600" in font-weight. Consider a number token.']);
+        expect(await lint('z-index: 3;')).toEqual(['Hard-coded depth "3" in z-index. Consider a number token.']);
+    });
+
+    it('covers named colors and color functions in any property', async () => {
+        expect(await lint('border: 1px solid tomato;')).toEqual(['Hard-coded color "tomato" in border. Consider a color token.']);
+        expect(await lint('outline-color: rgb(0 0 0 / 50%);')).toEqual(['Hard-coded color "rgb(0 0 0 / 50%)" in outline-color. Consider a color token.']);
+    });
+
+    it('gives one depth warning for shadows, without a color warning', async () => {
+        expect(await lint('box-shadow: 0 1px 2px red;')).toEqual(['Hard-coded depth "0 1px 2px red" in box-shadow. Consider a token.']);
+    });
+
+    it('never warns for neutral values', async () => {
+        expect(await lint('margin: 0 auto; padding: 0; width: 50%; color: transparent; background: currentColor; font-family: system-ui, sans-serif; grid-template-columns: 1fr 2fr; display: none; font-weight: bold; line-height: normal; color: inherit;')).toEqual([]);
+    });
+
+    it('never warns inside tokens and themes, or for token references', async () => {
+        expect(await lint('padding: Space.sm; color: Palette.text; margin: Space.md * 2;')).toEqual([]);
     });
 });

@@ -21,6 +21,7 @@ import {
     propertyAccepts, propertyNames, PSEUDO_CLASSES, PSEUDO_ELEMENTS, pseudosIn, RANGE_FEATURES
 } from './css-knowledge.js';
 import * as csstree from 'css-tree';
+import { lintStylesheet } from './design-lint.js';
 
 export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
 
@@ -49,6 +50,7 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
         else if (isMediaRule(node) && node.query && isStatic(node)) checkMediaQuery(node.query, EMPTY_ENV, model.evaluator, report);
     }
     for (const cls of model.classes) checkPseudoContent(cls, report);
+    lintStylesheet(root, model, report);
     for (const p of model.problems) report(p.node, p.message, p.severity, p.property);
 }
 
