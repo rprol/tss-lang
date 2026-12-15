@@ -7,6 +7,9 @@
  * (diagnostics as `line:col severity message`) or a ```ts block (the .d.ts).
  * With --write, the expected outputs are filled in or updated.
  *
+ * A ```scss block preceded by <!-- file name.tss --> is a file that the
+ * checked examples after it on the same page can import.
+ *
  * Also checks that every relative link and #anchor in the docs resolves, and
  * that the generated pages are up to date: docs/changelog.md (from
  * CHANGELOG.md) and the live demo in docs/demo/ (from examples/).
@@ -22,6 +25,7 @@ const docsDir = join(root, 'docs');
 
 const CHECK = /^<!--\s*check(\s+dts)?\s*-->\s*$/;
 const FENCE = /^```(\w*)\s*$/;
+const FILE = /^<!--\s*file\s+([\w./-]+\.tss)\s*-->\s*$/;
 
 /** Kramdown-style heading ids. */
 export function slug(heading) {
@@ -51,7 +55,15 @@ async function checkExamples(file, write, compileString) {
     const lines = text.split('\n');
     const problems = [];
     let changed = false;
+    const files = new Map();
     for (let i = 0; i < lines.length; i++) {
+        const named = FILE.exec(lines[i]);
+        if (named) {
+            const block = readFence(lines, i + 1);
+            if (block?.lang === 'scss') files.set(named[1], block.body + '\n');
+            else problems.push(`${file}:${i + 1}: <!-- file --> must be followed by a \`\`\`scss block.`);
+            continue;
+        }
         const check = CHECK.exec(lines[i]);
         if (!check) continue;
         const wantsDts = !!check[1];
@@ -60,8 +72,10 @@ async function checkExamples(file, write, compileString) {
             problems.push(`${file}:${i + 1}: <!-- check --> must be followed by a \`\`\`scss block.`);
             continue;
         }
-        const result = await compileString(source.body + '\n', 'example.tss');
-        const diagnostics = result.diagnostics.map(d => `${d.line}:${d.column} ${d.severity} ${d.message}`).join('\n');
+        const result = await compileString(source.body + '\n', '/docs/example.tss', {
+            readFile: path => files.get(path.replace(/^\/docs\//, ''))
+        });
+        const diagnostics = result.diagnostics.map(d => `${d.file ? d.file.replace(/^.*\//, '') + ':' : ''}${d.line}:${d.column} ${d.severity} ${d.message}`).join('\n');
         // The expected block follows after one blank line (or directly).
         let at = source.end + 1;
         while (at < lines.length && lines[at].trim() === '') at++;

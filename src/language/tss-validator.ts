@@ -25,6 +25,7 @@ import * as csstree from 'css-tree';
 import { lintStylesheet } from './design-lint.js';
 import { checkLayout } from './layout-lint.js';
 import { checkPrograms, flushProblems, isBoundPart, isStatic } from './program-validator.js';
+import { importCycle, importedSheets, importPath, importTarget, importUri, knownPaths, relativePath } from './imports.js';
 
 export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
 
@@ -40,6 +41,7 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     const problems: Problem[] = [];
     const report: Report = (node, message, severity = 'error', property) => problems.push({ node, message, severity, property });
     const model = getModel(root);
+    checkImports(root, report);
     checkNames(root, report);
     checkTokens(root, model.evaluator, report);
     checkInheritance(root, report);
@@ -78,7 +80,67 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     };
     lintStylesheet(root, model, lint, isBoundPart(model));
     checkLayout(model, lint);
-    flushProblems(problems, p => accept(p.severity, p.message, p.property ? { node: p.node, property: p.property as never } : { node: p.node }));
+    // The model also covers imported files; their problems are reported in those files.
+    const own = problems.filter(p => AstUtils.findRootNode(p.node) === root);
+    flushProblems(own, p => accept(p.severity, p.message, p.property ? { node: p.node, property: p.property as never } : { node: p.node }));
+}
+
+// ---------------------------------------------------------------- imports
+
+function checkImports(root: Stylesheet, report: Report) {
+    const seen = new Map<string, AstNode>();
+    for (const imp of root.imports) {
+        const path = importPath(imp);
+        if (!path) continue;
+        if (!path.endsWith('.tss')) {
+            report(imp, `Imports name a .tss file: write "import "${path.replace(/\.[\w]+$/, '')}.tss";".`, 'error', 'path');
+            continue;
+        }
+        const key = importUri(imp)?.toString() ?? path;
+        const first = seen.get(key);
+        if (first) {
+            report(imp, `"${path}" is already imported on line ${line(first)}.`, 'error', 'path');
+            continue;
+        }
+        seen.set(key, imp);
+        if (!importTarget(imp)) {
+            report(imp, `Can't find "${path}" next to this file.${didYouMean(path, knownPaths(root))}`, 'error', 'path');
+            continue;
+        }
+        const cycle = importCycle(imp);
+        if (cycle) {
+            const names = cycle.map((sheet, i) => (i === 0 || i === cycle.length - 1 ? fileName(root) : relativePath(root, sheet)));
+            report(imp, `Import cycle: ${names.join(' → ')}. Move what these files share into a file that imports neither.`, 'error', 'path');
+        }
+    }
+    // A name may be declared once among the file and everything it imports.
+    const owners = new Map<string, Stylesheet>();
+    const sheets = importedSheets(root);
+    for (const sheet of sheets) {
+        for (const element of sheet.elements) {
+            const name = (element as { name?: string }).name;
+            if (!name) continue;
+            const first = owners.get(name);
+            if (!first) {
+                owners.set(name, sheet);
+            } else if (first !== sheet) {
+                const via = root.imports.find(imp => {
+                    const target = importTarget(imp);
+                    return target === sheet || (target && importedSheets(target).includes(sheet));
+                });
+                if (via) report(via, `"${name}" is declared in both "${relativePath(root, first)}" and "${relativePath(root, sheet)}". Rename one of them.`, 'error', 'path');
+            }
+        }
+    }
+    for (const element of root.elements) {
+        const name = (element as { name?: string }).name;
+        const owner = name ? owners.get(name) : undefined;
+        if (owner) report(element, `"${name}" is already declared in "${relativePath(root, owner)}", which this file imports. Rename one of them.`, 'error', 'name');
+    }
+}
+
+function fileName(root: Stylesheet): string {
+    return root.$document?.uri.path.replace(/^.*\//, '') ?? 'this file';
 }
 
 // ---------------------------------------------------------------- names
@@ -519,6 +581,7 @@ function lexingMessage(d: Diagnostic, lineText: string): string {
 
 function topLevelMessage(actual: string): string {
     if (actual === '}') return 'Unexpected "}": there is no block to close here.';
+    if (actual === 'import') return 'Imports go at the top of the file, before everything else.';
     if (['@media', '@container', '@supports'].includes(actual)) return `"${actual}" goes inside a class: class Card { ${actual} … { … } }.`;
     if (/^[a-z][\w-]*$/.test(actual)) {
         return `Unexpected "${actual}". A file holds tokens, interfaces, themes, types, classes, let, functions, mixins and loops; global selectors like "${actual} { … }" are not supported yet.`;

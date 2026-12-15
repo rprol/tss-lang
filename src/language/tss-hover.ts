@@ -2,10 +2,12 @@
  * Hover information: a token's type and value, a theme member's value in
  * each theme, a class's compiled CSS, and the signatures of the rest.
  */
-import { AstUtils, type AstNode } from 'langium';
+import { AstUtils, type AstNode, CstUtils, type LangiumDocument } from 'langium';
 import { AstNodeHoverProvider } from 'langium/lsp';
+import type { Hover, HoverParams } from 'vscode-languageserver';
+import { importPath, importTarget } from './imports.js';
 import {
-    isFnDecl, isInterface, isInterfaceMember, isLetDecl, isMixin, isParam, isStyleClass, isTheme, isTokenDef,
+    isFnDecl, isImport, isInterface, isInterfaceMember, isLetDecl, isMixin, isParam, isStyleClass, isTheme, isTokenDef,
     isTokenGroup, isTypeAlias, type Interface, type InterfaceMember, type StyleClass, type Stylesheet, type TokenDef
 } from './generated/ast.js';
 import { qualifiedName, tokenType } from './evaluate.js';
@@ -19,6 +21,16 @@ const block = (lang: string, text: string) => '```' + lang + '\n' + text + '\n``
 const source = (node: AstNode | undefined) => (node?.$cstNode?.text ?? '').replace(/\s+/g, ' ').trim();
 
 export class TssHoverProvider extends AstNodeHoverProvider {
+    override async getHoverContent(document: LangiumDocument, params: HoverParams): Promise<Hover | undefined> {
+        const root = document.parseResult.value.$cstNode;
+        const leaf = root && CstUtils.findLeafNodeAtOffset(root, document.textDocument.offsetAt(params.position));
+        if (leaf && isImport(leaf.astNode)) {
+            const value = importHover(leaf.astNode);
+            return value ? { contents: { kind: 'markdown', value } } : undefined;
+        }
+        return super.getHoverContent(document, params);
+    }
+
     protected getAstNodeHoverContent(node: AstNode): string | undefined {
         const root = AstUtils.findRootNode(node) as Stylesheet;
         const model = getModel(root);
@@ -44,6 +56,14 @@ export class TssHoverProvider extends AstNodeHoverProvider {
         if (isParam(node)) return block('scss', source(node));
         return undefined;
     }
+}
+
+/** What an imported file declares. */
+function importHover(imp: Parameters<typeof importTarget>[0]): string | undefined {
+    const target = importTarget(imp);
+    if (!target) return undefined;
+    const names = target.elements.map(e => (e as { name?: string }).name).filter((n): n is string => !!n);
+    return `**${importPath(imp)}**${names.length ? `\n\nDeclares ${names.map(code).join(', ')}.` : '\n\nDeclares nothing.'}`;
 }
 
 function tokenHover(token: TokenDef, model: Model): string {

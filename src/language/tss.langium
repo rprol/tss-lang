@@ -1,7 +1,10 @@
 grammar Tss
 
 entry Stylesheet:
-    elements+=TopElement*;
+    imports+=Import* elements+=TopElement*;
+
+Import:
+    'import' path=QUOTED ';';
 
 TopElement:
     TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop;

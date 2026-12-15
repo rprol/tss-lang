@@ -86,12 +86,15 @@ Requires Node.js 22 (22.22.2+), 24 (24.15.0+) or 26+.
 
 - **Typed tokens** (`color`, `length`, `number`, `percentage`, `time`, `string`, `any`), typed one by one or per group, checked against the CSS grammar of every property, by declared type and by value.
 - **Classes** with `extends`, compiled to kebab-case selectors.
-- **Themes** as CSS custom properties, switched with `data-theme`.
+- **Themes** as CSS custom properties, switched with `data-theme`, with an automatic `dark theme`.
 - **Contracts**: classes implement interfaces of required, typed properties.
 - **Exhaustive variants** selected with data attributes, with `.d.ts` types.
-- **States, nesting and `@media`**, flattened, with checked selectors and media queries.
+- **Fields**: typed values passed from markup as custom properties.
+- **States, nesting, `@media`, `@container` and `@supports`**, flattened, with checked selectors and queries.
+- **Layout checks** for declarations that can't work with the class's `display`, and a built-in **layout library** (`stack`, `cluster`, `sidebar`, `autoGrid`, `masonry`).
 - **Token recommendations** for hard-coded colors, spacing, radii, typography, motion and depth.
 - **Programming**: `let`, typed functions, mixins and loops that generate classes.
+- **Imports**: `import "tokens.tss";` shares tokens, themes and mixins between files, checked across files.
 - **"Did you mean"** suggestions for every name.
 - **Editor support**: diagnostics as you type, hover information, go-to-definition and completion, in VS Code or any editor with a language server client.
 

@@ -11,6 +11,7 @@ import {
 import { GrammarUtils } from 'langium';
 import { type Env, EMPTY_ENV, EvalError, Evaluator, MAX_ITERATIONS } from './evaluate.js';
 import { didYouMean, kebab, render, type TssValue } from './types.js';
+import { allElements, importedSheets } from './imports.js';
 
 // ---------------------------------------------------------------- names and selectors
 
@@ -182,7 +183,9 @@ export class Model {
     private readonly cssNames = new Map<string, string>();
 
     constructor(readonly root: Stylesheet, readonly evaluator: Evaluator = new Evaluator(root)) {
-        for (const element of root.elements) {
+        // Imported files come first: their classes and themes are part of the output.
+        const elements = allElements(root);
+        for (const element of elements) {
             if (isTheme(element) && element.interface?.ref) {
                 const list = this.themes.get(element.interface.ref) ?? [];
                 list.push(element);
@@ -193,7 +196,7 @@ export class Model {
                 if (element.name) this.cssNames.set(kebab(element.name), element.name);
             }
         }
-        for (const element of root.elements) {
+        for (const element of elements) {
             if (isStyleClass(element)) {
                 if (!element.name) {
                     this.report(element, 'Template names like `p-${name}` only work inside a loop.', 'error', 'template');
@@ -512,14 +515,19 @@ export function findCycle<T>(start: T, next: (t: T) => T[]): T[] | undefined {
     return visit(start);
 }
 
-const models = new WeakMap<Stylesheet, Model>();
+const models = new WeakMap<Stylesheet, { model: Model; imported: Stylesheet[] }>();
 
 /** The model of a stylesheet, built once per parse. */
 export function getModel(root: Stylesheet): Model {
-    let model = models.get(root);
-    if (!model) {
-        model = new Model(root);
-        models.set(root, model);
-    }
+    const imported = importedSheets(root);
+    const cached = models.get(root);
+    if (cached && cached.imported.length === imported.length && cached.imported.every((s, i) => s === imported[i])) return cached.model;
+    const model = new Model(root);
+    models.set(root, { model, imported });
     return model;
+}
+
+/** Drop a cached model, after the file's links changed. */
+export function forgetModel(root: Stylesheet): void {
+    models.delete(root);
 }

@@ -1,8 +1,12 @@
 /**
- * compileString(source, fileName): fresh services per call, so sources never see each other.
+ * compileString(source, fileName, options): fresh services per call, so sources
+ * never see each other. Imported files are read with options.readFile, or from disk.
  */
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createBuiltinDocument } from './language/builtins.js';
-import { EmptyFileSystem, URI } from 'langium';
+import { EmptyFileSystem, type LangiumDocument, URI } from 'langium';
+import { importPath, importUri } from './language/imports.js';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import { createTssServices } from './language/tss-module.js';
 import type { Stylesheet } from './language/generated/ast.js';
@@ -19,6 +23,16 @@ export interface TssDiagnostic {
     column: number;
     endLine: number;
     endColumn: number;
+    /** Set when the problem is in an imported file: that file's absolute path. */
+    file?: string;
+}
+
+export interface CompileOptions {
+    /**
+     * Reads an imported file, given its absolute path; undefined when there is no such file.
+     * Default: read it from disk.
+     */
+    readFile?: (path: string) => string | undefined | Promise<string | undefined>;
 }
 
 export interface CompileResult {
@@ -44,19 +58,46 @@ export function toTssDiagnostic(d: Diagnostic): TssDiagnostic {
     };
 }
 
-let counter = 0;
+async function readFromDisk(path: string): Promise<string | undefined> {
+    try {
+        return await readFile(path, 'utf8');
+    } catch {
+        return undefined;
+    }
+}
 
-export async function compileString(source: string, fileName = 'input.tss'): Promise<CompileResult> {
+const byPosition = (a: TssDiagnostic, b: TssDiagnostic) => a.line - b.line || a.column - b.column || a.message.localeCompare(b.message);
+
+export async function compileString(source: string, fileName = 'input.tss', options: CompileOptions = {}): Promise<CompileResult> {
     const { shared } = createTssServices(EmptyFileSystem);
-    const uri = URI.parse(`memory:///${++counter}/${encodeURIComponent(fileName.replace(/^.*[\\/]/, ''))}`);
-    const document = shared.workspace.LangiumDocumentFactory.fromString<Stylesheet>(source, uri);
+    const factory = shared.workspace.LangiumDocumentFactory;
+    const documents = shared.workspace.LangiumDocuments;
+    const read = options.readFile ?? readFromDisk;
+    const document = factory.fromString<Stylesheet>(source, URI.file(resolve(fileName)));
     const builtins = createBuiltinDocument(shared);
-    shared.workspace.LangiumDocuments.addDocument(builtins);
-    shared.workspace.LangiumDocuments.addDocument(document);
-    await shared.workspace.DocumentBuilder.build([builtins, document], { validation: true });
-    const diagnostics = (document.diagnostics ?? [])
-        .map(toTssDiagnostic)
-        .sort((a, b) => a.line - b.line || a.column - b.column || a.message.localeCompare(b.message));
+    documents.addDocument(builtins);
+    documents.addDocument(document);
+    // Load imported files, and the files they import.
+    const imported: LangiumDocument<Stylesheet>[] = [];
+    const queue: LangiumDocument<Stylesheet>[] = [document];
+    while (queue.length) {
+        const current = queue.shift()!;
+        for (const imp of current.parseResult.value.imports) {
+            const uri = importUri(imp);
+            if (!uri || !importPath(imp).endsWith('.tss') || documents.hasDocument(uri)) continue;
+            const text = await read(uri.fsPath);
+            if (text === undefined) continue;
+            const next = factory.fromString<Stylesheet>(text, uri);
+            documents.addDocument(next);
+            imported.push(next);
+            queue.push(next);
+        }
+    }
+    await shared.workspace.DocumentBuilder.build([builtins, document, ...imported], { validation: true });
+    const diagnostics = [
+        ...imported.flatMap(d => (d.diagnostics ?? []).map(x => ({ ...toTssDiagnostic(x), file: d.uri.fsPath })).sort(byPosition)),
+        ...(document.diagnostics ?? []).map(toTssDiagnostic).sort(byPosition)
+    ];
     const errors = diagnostics.filter(d => d.severity === 'error');
     const warnings = diagnostics.filter(d => d.severity === 'warning');
     const result: CompileResult = { diagnostics, errors, warnings };

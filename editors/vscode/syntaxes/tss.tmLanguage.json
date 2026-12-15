@@ -10,6 +10,9 @@
       "include": "#comments"
     },
     {
+      "include": "#import"
+    },
+    {
       "include": "#tokens-block"
     },
     {
@@ -616,6 +619,31 @@
         },
         {
           "include": "#operators"
+        }
+      ]
+    },
+    "import": {
+      "name": "meta.import.tss",
+      "begin": "\\b(import)\\b",
+      "end": ";",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.import.tss"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.terminator.tss"
+        }
+      },
+      "patterns": [
+        {
+          "name": "string.quoted.double.path.tss",
+          "match": "\"[^\"]*\""
+        },
+        {
+          "name": "string.quoted.single.path.tss",
+          "match": "'[^']*'"
         }
       ]
     },

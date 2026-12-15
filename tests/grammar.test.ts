@@ -120,6 +120,8 @@ describe('TextMate grammar', () => {
         ['let s = [1px]; for x in s { }', 's', 'variable.other.readwrite.tss', 1],
         ['function pick(n: number): length => if n > 2 { 8px } else { 2px };', 'if', 'keyword.control.conditional.tss'],
         ['let scale: length[] = [4px, 8px];', 'let', 'storage.type.let.tss'],
+        ['import "tokens.tss";', 'import', 'keyword.control.import.tss'],
+        ['import "tokens.tss";', '"tokens.tss"', 'string.quoted.double.path.tss'],
         ['for (name, size) in Space { class `p-${name}` { padding: size; } }', 'for', 'keyword.control.loop.tss'],
         ['for (name, size) in Space { class `p-${name}` { padding: size; } }', 'in', 'keyword.control.in.tss'],
         ['for (name, size) in Space { class `p-${name}` { padding: size; } }', '${', 'punctuation.definition.template-expression.begin.tss'],

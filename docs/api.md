@@ -15,20 +15,37 @@ import { compileString, formatDiagnostic } from 'tss-lang';
 ## compileString
 
 ```ts
-compileString(source: string, fileName?: string): Promise<CompileResult>
+compileString(source: string, fileName?: string, options?: CompileOptions): Promise<CompileResult>
 ```
 
-Compiles TSS source text. `fileName` is only used in messages; it defaults to `input.tss`. The result:
+Compiles TSS source text. `fileName` names the file in the `.d.ts` header, and imports are resolved relative to it; it defaults to `input.tss` in the current folder. The result:
 
 | Field | Type | Meaning |
 |:--|:--|:--|
-| `diagnostics` | `TssDiagnostic[]` | every error and warning, sorted by position |
+| `diagnostics` | `TssDiagnostic[]` | every error and warning: those of imported files first, then the file's own, each sorted by position |
 | `errors` | `TssDiagnostic[]` | the errors |
 | `warnings` | `TssDiagnostic[]` | the warnings |
 | `css` | <code>string &#124; undefined</code> | the CSS, set only when there are no errors |
 | `dts` | <code>string &#124; undefined</code> | the `.d.ts` text, set only when there are no errors |
 
 Each call uses fresh language services, so sources never see each other, and nothing is printed to the console.
+
+### Imported files
+
+[Imported files](imports.md) are read from disk by default. To read them from somewhere else (memory, a virtual file system, a test fixture), pass `readFile`. It gets the absolute path of the file and returns its text, or `undefined` when there is no such file:
+
+```ts
+interface CompileOptions {
+  readFile?: (path: string) => string | undefined | Promise<string | undefined>;
+}
+```
+
+```js
+const files = { '/project/tokens.tss': 'tokens Space: length { md = 16px; }' };
+const result = await compileString('import "tokens.tss";\nclass Card { padding: Space.md; }', '/project/card.tss', {
+  readFile: path => files[path]
+});
+```
 
 ## TssDiagnostic
 
@@ -38,6 +55,7 @@ Each call uses fresh language services, so sources never see each other, and not
 | `message` | `string` | a plain sentence, often with a suggestion: see [Diagnostics](diagnostics.md) |
 | `line`, `column` | `number` | where the problem starts, 1-based |
 | `endLine`, `endColumn` | `number` | where it ends, 1-based |
+| `file` | <code>string &#124; undefined</code> | set when the problem is in an imported file: its absolute path |
 
 ## formatDiagnostic
 

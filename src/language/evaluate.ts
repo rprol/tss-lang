@@ -14,6 +14,7 @@ import {
     bool, customProperty, describeType, formatNumber, list, matchesType, num, type PrimitiveType, render, sampleOf,
     text, type TssType, type TssValue, typeOfValue
 } from './types.js';
+import { allElements } from './imports.js';
 
 export class EvalError extends Error {
     constructor(message: string, readonly node: AstNode | undefined, readonly silent = false) {
@@ -170,7 +171,8 @@ export class Evaluator {
     readonly groups = new Map<string, TokenGroup | Interface>();
 
     constructor(readonly root: Stylesheet) {
-        for (const element of root.elements) {
+        // Own names first: they win over imported ones (a clash is an error anyway).
+        for (const element of [...root.elements, ...allElements(root)]) {
             if (isLetDecl(element) && !this.lets.has(element.name)) this.lets.set(element.name, element);
             if (isFnDecl(element) && !this.fns.has(element.name)) this.fns.set(element.name, element);
             if (isMixin(element) && !this.mixins.has(element.name)) this.mixins.set(element.name, element);
@@ -370,7 +372,7 @@ export class Evaluator {
         if (isTokenGroup(group)) {
             return { kind: 'record', name: group.name, entries: group.tokens.filter(t => t.name).map(t => [t.name, this.symbol(t, options, node)]) };
         }
-        const implemented = this.root.elements.some(e => isTheme(e) && e.interface?.ref === group);
+        const implemented = allElements(this.root).some(e => isTheme(e) && e.interface?.ref === group);
         if (!implemented) throw new EvalError(`"${group.name}" has no theme, so it has no values to use here.`, node);
         return { kind: 'record', name: group.name, entries: group.members.filter(m => m.name).map(m => [m.name, this.symbol(m, options, node)]) };
     }

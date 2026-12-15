@@ -61,7 +61,7 @@ When an output changes on purpose, run `npm run test:update` and review the snap
 
 The site in `docs/` is built by GitHub Pages (Jekyll, the just-the-docs theme). Use ` ```scss ` fences for TSS code.
 
-A TSS example preceded by `<!-- check -->` (or `<!-- check dts -->`) is compiled by the tests, and must be followed by its expected output: a ` ```css `, ` ```text ` (diagnostics as `line:col severity message`) or ` ```ts ` block. Write the example, then fill in or refresh the outputs:
+A TSS example preceded by `<!-- check -->` (or `<!-- check dts -->`) is compiled by the tests, and must be followed by its expected output: a ` ```css `, ` ```text ` (diagnostics as `line:col severity message`) or ` ```ts ` block. An example preceded by `<!-- file tokens.tss -->` is a file that the checked examples after it on the same page can import. Write the example, then fill in or refresh the outputs:
 
 ```sh
 npm run docs:update   # fills in the expected outputs

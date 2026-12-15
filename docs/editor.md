@@ -8,7 +8,7 @@ nav_order: 3
 
 ## VS Code
 
-The TSS extension adds syntax highlighting, diagnostics as you type, go-to-definition (tokens, theme members, classes, interfaces, mixins and types), hover information, completion and snippets.
+The TSS extension adds syntax highlighting, diagnostics as you type, go-to-definition (tokens, theme members, classes, interfaces, mixins and types, across [imported files](imports.md)), hover information, completion and snippets.
 
 Hovering a name shows:
 
@@ -19,6 +19,7 @@ Hovering a name shows:
 | a class | its CSS class name, parent and contracts, and the CSS it compiles to, inheritance included |
 | a token group, interface or theme | its members, or the themes that implement it |
 | a function, mixin, type or `let` | its signature |
+| an `import` | the names the imported file declares |
 
 Snippets:
 

@@ -38,7 +38,7 @@ export const grammar = {
   name: 'TSS',
   scopeName: 'source.tss',
   fileTypes: ['tss'],
-  patterns: inc('comments', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for'),
+  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for'),
   repository: {
     comments: {
       patterns: [
@@ -263,6 +263,17 @@ export const grammar = {
       end: String.raw`(?==|=>|,|\)|;)`,
       beginCaptures: { '1': { name: 'punctuation.separator.type.tss' } },
       patterns: inc('comments', 'strings', 'types', 'operators')
+    },
+    import: {
+      name: 'meta.import.tss',
+      begin: String.raw`\b(import)\b`,
+      end: ';',
+      beginCaptures: { '1': { name: 'keyword.control.import.tss' } },
+      endCaptures: { '0': { name: 'punctuation.terminator.tss' } },
+      patterns: [
+        { name: 'string.quoted.double.path.tss', match: '"[^"]*"' },
+        { name: 'string.quoted.single.path.tss', match: "'[^']*'" }
+      ]
     },
     let: {
       name: 'meta.let.tss',

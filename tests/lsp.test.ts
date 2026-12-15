@@ -88,3 +88,49 @@ describe('language server', () => {
         expect(labels).toContain('Theme.space');
     });
 });
+
+describe('language server with imports', () => {
+    let client: LspClient;
+    const shared = 'file:///virtual/imports/shared.tss';
+    const page = 'file:///virtual/imports/page.tss';
+    const other = 'file:///virtual/imports/other.tss';
+    const open = async (uri: string, text: string) => {
+        const published = client.waitFor('textDocument/publishDiagnostics', p => p.uri === uri);
+        client.notify('textDocument/didOpen', { textDocument: { uri, languageId: 'tss', version: 1, text } });
+        return (await published).diagnostics.map((d: any) => d.message);
+    };
+
+    beforeAll(async () => {
+        client = new LspClient('out/language/main.js');
+        await client.initialize();
+    });
+
+    afterAll(async () => client?.stop());
+
+    it('sees the names of imported files, and only those', async () => {
+        expect(await open(shared, 'tokens Brand: length { gap = 8px; }\n')).toEqual([]);
+        expect(await open(page, 'import "shared.tss";\nclass Page { gap: Brand.gap; }\n')).toEqual([]);
+        expect(await open(other, 'class Other { gap: Brand.gap; }\n')).toEqual(['Unknown token "Brand.gap".']);
+    });
+
+    it('goes to a definition in an imported file', async () => {
+        const result = await client.request('textDocument/definition', { textDocument: { uri: page }, position: { line: 1, character: 20 } });
+        expect(result?.[0]?.targetUri).toBe(shared);
+        expect(result?.[0]?.targetSelectionRange?.start).toEqual({ line: 0, character: 23 });
+    });
+
+    it('shows what an imported file declares on hover', async () => {
+        const result = await client.request('textDocument/hover', { textDocument: { uri: page }, position: { line: 0, character: 10 } });
+        expect(result?.contents?.value).toBe('**shared.tss**\n\nDeclares `Brand`.');
+    });
+
+    it('checks the importing file again when an imported file changes', async () => {
+        const republished = client.waitFor('textDocument/publishDiagnostics', p => p.uri === page && p.diagnostics.length > 0);
+        client.notify('textDocument/didChange', {
+            textDocument: { uri: shared, version: 2 },
+            contentChanges: [{ text: 'tokens Brand: length { gaps = 8px; }\n' }]
+        });
+        const messages = (await republished).diagnostics.map((d: any) => d.message);
+        expect(messages).toEqual(['"Brand" has no member "gap". Did you mean "Brand.gaps"?']);
+    });
+});

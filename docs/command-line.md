@@ -76,7 +76,7 @@ styles.tss:5:3 - error: Unknown CSS property "colour". Did you mean "color"?
 }
 ```
 
-`tssc` compiles one file per call. For several files, call it once per file:
+`tssc` compiles one file per call, with the files it [imports](imports.md): their problems are printed with their own file name, and their CSS is part of the output. To ship several stylesheets, call it once per entry file:
 
 ```json
 {

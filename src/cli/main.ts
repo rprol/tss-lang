@@ -3,6 +3,7 @@
  * tssc <file.tss> [-o out.css] [--check] [--dts]
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { relative } from 'node:path';
 import { compileString, formatDiagnostic } from '../compiler.js';
 
 const USAGE = `Usage: tssc <file.tss> [-o out.css] [--check] [--dts]
@@ -48,8 +49,11 @@ async function main(args: string[]): Promise<number> {
     }
     const color = !!process.stderr.isTTY && !process.env.NO_COLOR;
     const result = await compileString(source, input);
+    const sources = new Map<string, string | undefined>();
     for (const d of result.diagnostics) {
-        console.error(formatDiagnostic(d, input, source, { color }) + '\n');
+        if (d.file && !sources.has(d.file)) sources.set(d.file, await readFile(d.file, 'utf8').catch(() => undefined));
+        const text = d.file ? sources.get(d.file) : source;
+        console.error(formatDiagnostic(d, d.file ? relative(process.cwd(), d.file) : input, text, { color }) + '\n');
     }
     if (result.errors.length) {
         const n = result.errors.length;

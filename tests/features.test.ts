@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allMessages, compile, css, diag, messages } from './helpers.js';
+import { compileString } from '../out/index.js';
 
 const THEME = `
 tokens Theme {
@@ -658,5 +659,91 @@ for i in 1..=2 { for j in 1..=2 { class \`g-\${i}-\${j}\` extends Base {
     it('does not count loop variables, parameters and lets as hard-coded', async () => {
         const result = await compile('let gap = 4px; mixin m(s: length) { padding: s; } for (i, x) in [1px] { class `a-${i}` { margin: x; gap: gap; use m(x); } }');
         expect(allMessages(result)).toEqual([]);
+    });
+});
+
+describe('imports', () => {
+    const FILES: Record<string, string> = {
+        'tokens.tss': `tokens Space: length { sm = 8px; md = 16px; }
+interface Palette { bg: color; }
+default theme Light implements Palette { bg = #fff; }
+mixin padded(space: length = Space.md) { padding: space; }`,
+        'base.tss': 'import "tokens.tss";\nclass Base { margin: Space.sm; }',
+        'other.tss': 'tokens Space: length { lg = 32px; }',
+        'broken.tss': 'class Broken { colour: red; }',
+        'a.tss': 'import "b.tss";',
+        'b.tss': 'import "a.tss";'
+    };
+    const files = (extra: Record<string, string> = {}) => ({ ...FILES, ...extra });
+    const build = (source: string, extra?: Record<string, string>) => {
+        const all = files(extra);
+        return compileString(source, '/project/main.tss', { readFile: path => all[path.replace(/^.*[\\/]/, '')] });
+    };
+
+    it('shares tokens, themes and mixins, and outputs imported CSS once, first', async () => {
+        const result = await build('import "tokens.tss";\nimport "base.tss";\nclass Card extends Base { use padded; background: Palette.bg; }');
+        expect(diag(result)).toEqual([]);
+        expect(result.css).toBe(`:root, [data-theme="light"] {
+  --palette-bg: #fff;
+}
+
+.base {
+  margin: 8px;
+}
+
+/* extends Base */
+.card {
+  margin: 8px;
+  padding: 16px;
+  background: var(--palette-bg);
+}
+`);
+        expect(result.dts).toContain('export type ClassName = "base" | "card";');
+    });
+
+    it('recommends imported tokens', async () => {
+        const result = await build('import "tokens.tss";\nclass A { padding: 16px; }');
+        expect(allMessages(result)).toEqual(['Hard-coded spacing "16px" in padding. Use a token: Space.md is 16px.']);
+    });
+
+    it('sees only what a file imports', async () => {
+        expect(messages(await build('class A { padding: Space.sm; }'))).toEqual(['Unknown token "Space.sm".']);
+    });
+
+    it('reports missing files, wrong extensions and repeats', async () => {
+        expect(diag(await build('import "token.tss";\nimport "tokens.css";\nimport "base.tss";\nimport "base.tss";'))).toEqual([
+            `1:8 error Can't find "token.tss" next to this file. Did you mean "tokens.tss"?`,
+            '2:8 error Imports name a .tss file: write "import "tokens.tss";".',
+            '4:8 error "base.tss" is already imported on line 3.'
+        ]);
+    });
+
+    it('reports import cycles', async () => {
+        const result = await build('import "a.tss";');
+        expect(result.diagnostics.map(d => `${d.file?.replace(/^.*[\\/]/, '') ?? 'main.tss'} ${d.message}`)).toEqual([
+            'a.tss Import cycle: a.tss → b.tss → a.tss. Move what these files share into a file that imports neither.',
+            'b.tss Import cycle: b.tss → a.tss → b.tss. Move what these files share into a file that imports neither.'
+        ]);
+    });
+
+    it('reports names declared twice across files', async () => {
+        expect(messages(await build('import "tokens.tss";\ntokens Space: length { xl = 64px; }'))).toEqual([
+            '"Space" is already declared in "tokens.tss", which this file imports. Rename one of them.'
+        ]);
+        expect(messages(await build('import "tokens.tss";\nimport "other.tss";'))).toEqual([
+            '"Space" is declared in both "tokens.tss" and "other.tss". Rename one of them.'
+        ]);
+    });
+
+    it('reports the errors of imported files with their file, and outputs nothing', async () => {
+        const result = await build('import "broken.tss";\nclass A { color: red; }');
+        expect(result.errors.map(d => [d.file, d.line, d.column, d.message])).toEqual([
+            ['/project/broken.tss', 1, 16, 'Unknown CSS property "colour". Did you mean "color"?']
+        ]);
+        expect(result.css).toBeUndefined();
+    });
+
+    it('asks for imports at the top of the file', async () => {
+        expect(messages(await build('class A { color: red; }\nimport "tokens.tss";'))).toEqual(['Imports go at the top of the file, before everything else.']);
     });
 });

@@ -9,6 +9,7 @@ import {
 import { isColorFunction, parseNumber } from './evaluate.js';
 import type { Model } from './model.js';
 import { cssMatchesType } from './types.js';
+import { allElements } from './imports.js';
 import { isKnownProperty } from './css-knowledge.js';
 
 export type Category = 'color' | 'spacing' | 'radius' | 'typography' | 'motion' | 'depth';
@@ -99,7 +100,7 @@ function tokenIndex(root: Stylesheet, model: Model): Map<string, string[]> {
         const key = normalize(value);
         index.set(key, [...(index.get(key) ?? []), name]);
     };
-    for (const group of root.elements.filter(isTokenGroup)) {
+    for (const group of allElements(root).filter(isTokenGroup)) {
         for (const token of group.tokens) {
             if (!token.value) continue;
             add(model.evaluator.lenientValueText(token.value), `${group.name}.${token.name}`);
