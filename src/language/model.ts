@@ -2,9 +2,9 @@
  * The resolved style model: inheritance, body merging, selectors.
  * Built once per stylesheet and shared by the validator and the generator.
  */
-import type { AstNode } from 'langium';
+import { type AstNode, AstUtils } from 'langium';
 import {
-    type ClassMember, type Declaration, type ForLoop, type GlobalRule, isGlobalBlock, type Interface, type MediaQuery, type Mixin, type StyleClass,
+    type ClassMember, type Declaration, type ForLoop, type GlobalRule, isGlobalBlock, isLayerBlock, type Interface, type MediaQuery, type Mixin, type StyleClass,
     type Stylesheet, type Theme, type NestedRule, type UseMixin, type VariantAxis, type VariantCase, type Variants,
     isContainerRule, isDeclaration, isFields, isForLoop, isMediaRule, isNestedRule, isStyleClass, isSupportsRule, isTheme, isUseMixin, isVariants, type AtRule
 } from './generated/ast.js';
@@ -109,6 +109,8 @@ export interface ResolvedClass {
     axes: Map<string, ResolvedAxis>;
     /** Rules from variant cases; printed after the plain rules. */
     variantRules: Map<string, RuleEntry>;
+    /** The cascade layer, for classes in an `@layer` block. */
+    layer?: string;
 }
 
 /** A rule of a `global { … }` block: base styles for elements. */
@@ -117,6 +119,12 @@ export interface ResolvedGlobal {
     /** The selectors as written: `body`, `h1, h2` … */
     selectors: string[];
     rules: Map<string, RuleEntry>;
+    layer?: string;
+}
+
+/** The `@layer` block a class or global rule is written in. */
+export function layerOf(node: AstNode): string | undefined {
+    return AstUtils.getContainerOfType(node, isLayerBlock)?.name;
 }
 
 export interface Problem {
@@ -262,7 +270,7 @@ export class Model {
         if (parent) {
             for (const [key, axis] of parent.axes) axes.set(key, { ...axis, cases: [...axis.cases] });
         }
-        const cls: ResolvedClass = { name, cssName: kebab(name), node, env, parent, rules, axes, variantRules: new Map() };
+        const cls: ResolvedClass = { name, cssName: kebab(name), node, env, parent, rules, axes, variantRules: new Map(), layer: layerOf(node) };
         this.addMembers(cls, node.members, { selectors: ['&'], media: [], env, rules });
         this.buildVariantRules(cls);
         return cls;
@@ -270,7 +278,7 @@ export class Model {
 
     buildGlobal(node: GlobalRule): ResolvedGlobal {
         const rules = new Map<string, RuleEntry>();
-        const global: ResolvedGlobal = { node, selectors: selectorTexts(node), rules };
+        const global: ResolvedGlobal = { node, selectors: selectorTexts(node), rules, layer: layerOf(node) };
         this.addMembers(undefined, node.members, { selectors: ['&'], media: [], env: EMPTY_ENV, rules, node });
         return global;
     }

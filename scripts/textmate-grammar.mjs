@@ -38,7 +38,7 @@ export const grammar = {
   name: 'TSS',
   scopeName: 'source.tss',
   fileTypes: ['tss'],
-  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for', 'global-block', 'keyframes', 'font-face'),
+  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for', 'global-block', 'keyframes', 'font-face', 'layer'),
   repository: {
     comments: {
       patterns: [
@@ -520,6 +520,26 @@ export const grammar = {
         { name: 'keyword.operator.logical.supports.tss', match: String.raw`\b(and|not|or)\b` },
         featureParens('support.type.property-name.tss'),
         { include: '#class-body' }
+      ]
+    },
+    layer: {
+      name: 'meta.at-rule.layer.tss',
+      begin: String.raw`(@layer)\b`,
+      end: String.raw`;|(?<=\})`,
+      beginCaptures: { '1': { name: 'keyword.control.at-rule.layer.tss' } },
+      endCaptures: { '0': { name: 'punctuation.terminator.tss' } },
+      patterns: [
+        ...inc('comments'),
+        { name: 'entity.name.type.layer.tss', match: NAME },
+        { name: 'punctuation.separator.comma.tss', match: ',' },
+        {
+          name: 'meta.block.tss',
+          begin: String.raw`\{`,
+          end: String.raw`\}`,
+          beginCaptures: { '0': { name: 'punctuation.section.block.begin.tss' } },
+          endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
+          patterns: inc('comments', 'class', 'for', 'global-block')
+        }
       ]
     },
     keyframes: {

@@ -92,6 +92,7 @@ Requires Node.js 22 (22.22.2+), 24 (24.15.0+) or 26+.
 - **Fields**: typed values passed from markup as custom properties.
 - **Global styles** for elements, in a `global { … }` block checked like classes.
 - **`@keyframes` and `@font-face`**, with typed values and checked animation names.
+- **Cascade layers**: `@layer` with an order declared once and checked.
 - **States, nesting, `@media`, `@container` and `@supports`**, flattened, with checked selectors and queries.
 - **Layout checks** for declarations that can't work with the class's `display`, and a built-in **layout library** (`stack`, `cluster`, `sidebar`, `autoGrid`, `masonry`).
 - **Token recommendations** for hard-coded colors, spacing, radii, typography, motion and depth.

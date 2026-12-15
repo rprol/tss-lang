@@ -14,7 +14,7 @@ import {
     bool, customProperty, describeType, formatNumber, list, matchesType, num, type PrimitiveType, render, sampleOf,
     text, type TssType, type TssValue, typeOfValue
 } from './types.js';
-import { allElements } from './imports.js';
+import { allElements, sheetElements } from './imports.js';
 
 export class EvalError extends Error {
     constructor(message: string, readonly node: AstNode | undefined, readonly silent = false) {
@@ -172,7 +172,7 @@ export class Evaluator {
 
     constructor(readonly root: Stylesheet) {
         // Own names first: they win over imported ones (a clash is an error anyway).
-        for (const element of [...root.elements, ...allElements(root)]) {
+        for (const element of [...sheetElements(root), ...allElements(root)]) {
             if (isLetDecl(element) && !this.lets.has(element.name)) this.lets.set(element.name, element);
             if (isFnDecl(element) && !this.fns.has(element.name)) this.fns.set(element.name, element);
             if (isMixin(element) && !this.mixins.has(element.name)) this.mixins.set(element.name, element);

@@ -7,7 +7,7 @@ Import:
     'import' path=QUOTED ';';
 
 TopElement:
-    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop | GlobalBlock | Keyframes | FontFace;
+    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop | GlobalBlock | Keyframes | FontFace | LayerOrder | LayerBlock;
 
 // ---------------------------------------------------------------- tokens
 
@@ -82,6 +82,18 @@ GlobalRule:
 
 GlobalSelector returns string:
     SelectorPart+;
+
+// ---------------------------------------------------------------- cascade layers
+
+// `@layer reset, base, components;` declares the order once; later layers win.
+LayerOrder:
+    '@layer' names+=IDENT (',' names+=IDENT)* ';';
+
+LayerBlock:
+    '@layer' name=IDENT '{' elements+=LayerElement* '}';
+
+LayerElement:
+    StyleClass | GlobalBlock | ForLoop;
 
 // ---------------------------------------------------------------- animations and fonts
 

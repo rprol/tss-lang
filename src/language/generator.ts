@@ -2,7 +2,7 @@
  * AST → CSS and .d.ts.
  */
 import type { Declaration, FontFace, Interface, Keyframes, StyleClass, Stylesheet, Theme } from './generated/ast.js';
-import { isFontFace, isKeyframes } from './generated/ast.js';
+import { isFontFace, isKeyframes, isLayerOrder } from './generated/ast.js';
 import { isFields } from './generated/ast.js';
 import { fieldProperty, type FoundField } from './evaluate.js';
 import { isTypeAlias } from './generated/ast.js';
@@ -15,24 +15,42 @@ const indent = (text: string, depth: number) => text.split('\n').map(line => (li
 export function generateCss(root: Stylesheet): string {
     const model = getModel(root);
     const elements = allElements(root);
-    const blocks: string[] = [...themeCss(model)];
-    for (const face of elements.filter(isFontFace)) {
-        const css = fontFaceCss(face, model);
-        if (css) blocks.push(css);
+    const blocks: Block[] = [];
+    const add = (css: string, layer?: string) => {
+        if (css) blocks.push({ css, layer });
+    };
+    const order = elements.find(isLayerOrder);
+    if (order) add(`@layer ${order.names.join(', ')};`);
+    for (const css of themeCss(model)) add(css);
+    for (const face of elements.filter(isFontFace)) add(fontFaceCss(face, model));
+    for (const global of model.globals) add(globalCss(global, model), global.layer);
+    for (const keyframes of elements.filter(isKeyframes)) add(keyframesCss(keyframes, model));
+    for (const cls of model.classes) add(classCss(cls, model), cls.layer);
+    const out = groupLayers(blocks);
+    return out.length ? out.join('\n\n') + '\n' : '';
+}
+
+interface Block {
+    css: string;
+    layer?: string;
+}
+
+/** One `@layer name { … }` block per layer, where the layer first appears. */
+function groupLayers(blocks: Block[]): string[] {
+    const layers = new Map<string, string[]>();
+    const out: Array<string | { layer: string }> = [];
+    for (const { css, layer } of blocks) {
+        if (!layer) {
+            out.push(css);
+            continue;
+        }
+        if (!layers.has(layer)) {
+            layers.set(layer, []);
+            out.push({ layer });
+        }
+        layers.get(layer)!.push(css);
     }
-    for (const global of model.globals) {
-        const css = globalCss(global, model);
-        if (css) blocks.push(css);
-    }
-    for (const keyframes of elements.filter(isKeyframes)) {
-        const css = keyframesCss(keyframes, model);
-        if (css) blocks.push(css);
-    }
-    for (const cls of model.classes) {
-        const css = classCss(cls, model);
-        if (css) blocks.push(css);
-    }
-    return blocks.length ? blocks.join('\n\n') + '\n' : '';
+    return out.map(item => (typeof item === 'string' ? item : `@layer ${item.layer} {\n${indent(layers.get(item.layer)!.join('\n\n'), 1)}\n}`));
 }
 
 /** Themes become custom properties: the default theme on :root, the others on [data-theme]. */

@@ -47,6 +47,9 @@
     },
     {
       "include": "#font-face"
+    },
+    {
+      "include": "#layer"
     }
   ],
   "repository": {
@@ -1378,6 +1381,63 @@
         },
         {
           "include": "#class-body"
+        }
+      ]
+    },
+    "layer": {
+      "name": "meta.at-rule.layer.tss",
+      "begin": "(@layer)\\b",
+      "end": ";|(?<=\\})",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.at-rule.layer.tss"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.terminator.tss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "entity.name.type.layer.tss",
+          "match": "[A-Za-z_][\\w-]*"
+        },
+        {
+          "name": "punctuation.separator.comma.tss",
+          "match": ","
+        },
+        {
+          "name": "meta.block.tss",
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.block.begin.tss"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tss"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#class"
+            },
+            {
+              "include": "#for"
+            },
+            {
+              "include": "#global-block"
+            }
+          ]
         }
       ]
     },

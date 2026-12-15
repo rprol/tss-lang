@@ -3,7 +3,7 @@
  * visible, and adds its CSS to the output once, before the importing file's.
  */
 import { AstUtils, type LangiumDocument, type LangiumDocuments, type URI, UriUtils } from 'langium';
-import type { Import, Stylesheet, TopElement } from './generated/ast.js';
+import { type Import, type Stylesheet, type TopElement, isLayerBlock } from './generated/ast.js';
 
 /** Which document collection each document belongs to, so imports resolve without services. */
 const registry = new WeakMap<LangiumDocument, LangiumDocuments>();
@@ -51,9 +51,14 @@ export function importedSheets(root: Stylesheet): Stylesheet[] {
     return out;
 }
 
+/** The top-level elements of one file, with the contents of `@layer` blocks in place of the blocks. */
+export function sheetElements(sheet: Stylesheet): TopElement[] {
+    return sheet.elements.flatMap(e => (isLayerBlock(e) ? e.elements : [e]));
+}
+
 /** The top-level elements a file can see: those of its imports first, then its own. */
 export function allElements(root: Stylesheet): TopElement[] {
-    return [...importedSheets(root).flatMap(sheet => sheet.elements), ...root.elements];
+    return [...importedSheets(root).flatMap(sheetElements), ...sheetElements(root)];
 }
 
 /** The chain of files from an import back to the importing file, if the import leads back to it. */

@@ -879,3 +879,67 @@ class Card { animation: fadeIn Motion.slow ease-out both; }
         ]);
     });
 });
+
+describe('cascade layers', () => {
+    it('outputs the order first and one block per layer', async () => {
+        const out = await css(`@layer reset, components;
+@layer components {
+  class Button { margin: 0; }
+}
+class Loose { margin: 1px; }
+@layer reset {
+  global { body { margin: 0; } }
+}
+@layer components {
+  class Card extends Button { padding: 0; }
+}`);
+        expect(out).toBe(`@layer reset, components;
+
+@layer reset {
+  body {
+    margin: 0;
+  }
+}
+
+@layer components {
+  .button {
+    margin: 0;
+  }
+
+  /* extends Button */
+  .card {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.loose {
+  margin: 1px;
+}
+`);
+    });
+
+    it('asks for the layer order, once, with every layer', async () => {
+        expect(messages(await compile('@layer components { class A { margin: 0; } }'))).toEqual([
+            'Declare the order of the layers first, at the top of the file: "@layer components;". Later layers win over earlier ones.'
+        ]);
+        expect(messages(await compile('@layer base, components, base;\n@layer base;\n@layer componets { class A { margin: 0; } }'))).toEqual([
+            'Layer "base" is listed twice in the layer order.',
+            'The layer order is already declared on line 1: declare it once, with every layer.',
+            'Layer "componets" is not in the layer order "@layer base, components, base;". Did you mean "components"?'
+        ]);
+    });
+
+    it('works across imported files', async () => {
+        const files: Record<string, string> = {
+            'layers.tss': '@layer base, components;',
+            'base.tss': 'import "layers.tss";\n@layer base { class Box { margin: 0; } }'
+        };
+        const result = await compileString('import "base.tss";\n@layer components { class Card extends Box { padding: 0; } }', '/p/main.tss', {
+            readFile: path => files[path.replace(/^.*[\\/]/, '')]
+        });
+        expect(diag(result)).toEqual([]);
+        expect(result.css).toContain('@layer base, components;\n\n@layer base {\n  .box {');
+        expect(result.css).toContain('@layer components {\n  /* extends Box */\n  .card {');
+    });
+});

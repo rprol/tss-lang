@@ -10,7 +10,7 @@ import {
     type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
     type TokenRef, type TssAstType, type Value, type ValuePart,
     type MediaFeature, type MediaQuery, type NestedRule, type GlobalRule, isGlobalRule,
-    type FontFace, type Keyframes, isFontFace, isIdent as isIdentPart, isKeyframe, isKeyframes,
+    type FontFace, type Keyframes, type LayerOrder, isLayerBlock, isLayerOrder, isFontFace, isIdent as isIdentPart, isKeyframe, isKeyframes,
     isContainerRule, isFields, isSupportsRule, isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
@@ -28,7 +28,7 @@ import { lintStylesheet } from './design-lint.js';
 import { rawText } from './generator.js';
 import { checkLayout } from './layout-lint.js';
 import { checkPrograms, flushProblems, isBoundPart, isStatic } from './program-validator.js';
-import { allElements, importCycle, importedSheets, importPath, importTarget, importUri, knownPaths, relativePath } from './imports.js';
+import { allElements, importCycle, importedSheets, sheetElements, importPath, importTarget, importUri, knownPaths, relativePath } from './imports.js';
 
 export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
 
@@ -45,6 +45,7 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     const report: Report = (node, message, severity = 'error', property) => problems.push({ node, message, severity, property });
     const model = getModel(root);
     checkImports(root, report);
+    checkLayers(root, report);
     checkNames(root, report);
     checkTokens(root, model.evaluator, report);
     checkInheritance(root, report);
@@ -126,7 +127,7 @@ function checkImports(root: Stylesheet, report: Report) {
     const owners = new Map<string, Stylesheet>();
     const sheets = importedSheets(root);
     for (const sheet of sheets) {
-        for (const element of sheet.elements) {
+        for (const element of sheetElements(sheet)) {
             const name = (element as { name?: string }).name;
             if (!name) continue;
             const first = owners.get(name);
@@ -141,7 +142,7 @@ function checkImports(root: Stylesheet, report: Report) {
             }
         }
     }
-    for (const element of root.elements) {
+    for (const element of sheetElements(root)) {
         const name = (element as { name?: string }).name;
         const owner = name ? owners.get(name) : undefined;
         if (owner) report(element, `"${name}" is already declared in "${relativePath(root, owner)}", which this file imports. Rename one of them.`, 'error', 'name');
@@ -179,7 +180,7 @@ function checkMemberNames<T extends { name: string } & AstNode>(members: T[], wh
 }
 
 function checkFields(root: Stylesheet, evaluator: Evaluator, report: Report) {
-    for (const cls of root.elements.filter(isStyleClass)) {
+    for (const cls of sheetElements(root).filter(isStyleClass)) {
         const fields = cls.members.filter(isFields).flatMap(f => f.fields);
         checkMemberNames(fields, f => `field "${f.name}" in "${cls.name}"`, report);
         for (const field of fields) {
@@ -200,7 +201,7 @@ function checkFields(root: Stylesheet, evaluator: Evaluator, report: Report) {
 
 function checkNames(root: Stylesheet, report: Report) {
     const seen = new Map<string, AstNode>();
-    for (const element of root.elements) {
+    for (const element of sheetElements(root)) {
         const name = (element as { name?: string }).name;
         if (!name) continue;
         const first = seen.get(name);
@@ -439,7 +440,7 @@ function checkContracts(cls: ResolvedClass, model: Model, report: Report) {
 
 function checkInheritance(root: Stylesheet, report: Report) {
     const reported = new Set<AstNode>();
-    for (const cls of root.elements.filter(isStyleClass)) {
+    for (const cls of sheetElements(root).filter(isStyleClass)) {
         if (reported.has(cls) || !cls.parent?.ref) continue;
         const cycle = findCycle(cls, c => (c.parent?.ref ? [c.parent.ref] : []));
         if (cycle) {
@@ -619,6 +620,38 @@ export function parsingMessage(raw: string): string {
 
 
 // ---------------------------------------------------------------- selectors
+
+// ---------------------------------------------------------------- cascade layers
+
+function checkLayers(root: Stylesheet, report: Report) {
+    const sheets = [...importedSheets(root), root];
+    const orders = sheets.flatMap(sheet => sheet.elements.filter(isLayerOrder));
+    const order: LayerOrder | undefined = orders[0];
+    for (const extra of orders.slice(1)) {
+        if (AstUtils.findRootNode(extra) !== root) continue;
+        const where = AstUtils.findRootNode(order) === root ? `on line ${line(order)}` : `in "${relativePath(root, AstUtils.findRootNode(order) as Stylesheet)}"`;
+        report(extra, `The layer order is already declared ${where}: declare it once, with every layer.`, 'error', 'names');
+    }
+    for (const own of root.elements.filter(isLayerOrder)) {
+        const seen = new Set<string>();
+        for (const name of own.names) {
+            if (seen.has(name)) report(own, `Layer "${name}" is listed twice in the layer order.`, 'error', 'names');
+            seen.add(name);
+        }
+    }
+    const blocks = root.elements.filter(isLayerBlock);
+    if (!blocks.length) return;
+    if (!order) {
+        const names = [...new Set(sheets.flatMap(sheet => sheet.elements.filter(isLayerBlock).map(b => b.name)))];
+        report(blocks[0], `Declare the order of the layers first, at the top of the file: "@layer ${names.join(', ')};". Later layers win over earlier ones.`, 'error', 'name');
+        return;
+    }
+    for (const block of blocks) {
+        if (!block.name || order.names.includes(block.name)) continue;
+        const hint = didYouMean(block.name, order.names);
+        report(block, `Layer "${block.name}" is not in the layer order "@layer ${order.names.join(', ')};".${hint || ' Add it there.'}`, 'error', 'name');
+    }
+}
 
 // ---------------------------------------------------------------- animations and fonts
 

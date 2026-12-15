@@ -60,9 +60,10 @@ There is no bundler plugin yet. Run `tssc` before the bundler (`"build": "tssc s
 
 ## What isn't supported yet?
 
-TSS covers classes, global rules, states, nesting, `@media`, `@container`, `@supports`, `@keyframes`, `@font-face` and themes. These parts of CSS are not supported yet:
+TSS covers classes, global rules, states, nesting, `@media`, `@container`, `@supports`, `@keyframes`, `@font-face`, `@layer` and themes. These parts of CSS are not supported yet:
 
-- `@layer`, `@property`, `@counter-style` and CSS `@import` (TSS has its own [imports](imports.md))
+- `@property`, `@counter-style`, `@page` and CSS `@import` (TSS has its own [imports](imports.md))
+- nested layer names like `@layer base.reset`
 - `style()` container queries and `selector()` feature tests
 - ids
 

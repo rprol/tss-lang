@@ -16,7 +16,7 @@ Hovering a name shows:
 |:--|:--|
 | a token | its type and value, with the computed value when it is an expression: `Space.sm * 2` → `8px` |
 | a theme member | its custom property, and its value in each theme |
-| a class | its CSS class name, parent and contracts, and the CSS it compiles to, inheritance included |
+| a class | its CSS class name, parent, contracts and layer, and the CSS it compiles to, inheritance included |
 | a token group, interface or theme | its members, or the themes that implement it |
 | a function, mixin, type or `let` | its signature |
 | a `@keyframes` name | its keyframes |
@@ -34,6 +34,7 @@ Snippets:
 | `global` | a global block with one rule |
 | `keyframes` | `@keyframes` with `from` and `to` |
 | `font-face` | `@font-face` with a WOFF2 file |
+| `layer` | an `@layer` block |
 
 Until it is on the Marketplace, install the `.vsix` from the [GitHub releases](https://github.com/rprol/tss-lang/releases): in VS Code, open the Extensions view, choose **…** › **Install from VSIX…**, and pick `tss-language.vsix`. Or from a terminal:
 

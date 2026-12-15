@@ -21,3 +21,4 @@ TSS is CSS with types and a few building blocks on top. Everything a TSS file de
 | [Programming](programming.md) | `let`, expressions, functions, mixins and loops |
 | [Layout library](layout-library.md) | built-in `stack`, `cluster`, `sidebar`, `autoGrid` and `masonry` mixins |
 | [Imports](imports.md) | sharing tokens, themes, mixins and classes between files |
+| [Cascade layers](layers.md) | `@layer` with an order declared once and checked |

@@ -383,6 +383,14 @@ When a problem is inside a function or a mixin body, it is checked with sample v
 | `Invalid value "fast" for "font-display" in @font-face.` | Use a value the descriptor accepts. |
 | `@font-face needs a "src": …` / `@font-face needs a "font-family": …` | Add the missing descriptor. |
 
+## Layers
+
+| Message | What to do |
+|:--|:--|
+| `Declare the order of the layers first, at the top of the file: "@layer components;". Later layers win over earlier ones.` | Add the order statement. See [Cascade layers](layers.md). |
+| `Layer "componets" is not in the layer order "@layer base, components;". Did you mean "components"?` | Fix the name, or add the layer to the order. |
+| `The layer order is already declared on line 1: declare it once, with every layer.` | Keep one order statement. |
+
 ## Imports
 
 | Message | What to do |

@@ -8,13 +8,13 @@ import {
 } from 'langium';
 import { BUILTIN_URI } from './builtins.js';
 import { type Stylesheet, isInterface, isTokenGroup } from './generated/ast.js';
-import { importedSheets, importUri } from './imports.js';
+import { importedSheets, importUri, sheetElements } from './imports.js';
 
 export class TssScopeComputation extends DefaultScopeComputation {
     override async collectExportedSymbols(document: LangiumDocument, cancelToken = Cancellation.CancellationToken.None): Promise<AstNodeDescription[]> {
         const root = document.parseResult.value as Stylesheet;
         const exports: AstNodeDescription[] = [];
-        for (const element of root.elements) {
+        for (const element of sheetElements(root)) {
             await interruptAndCheck(cancelToken);
             const name = (element as { name?: string }).name;
             if (name) exports.push(this.descriptions.createDescription(element, name, document));

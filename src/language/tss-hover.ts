@@ -5,7 +5,7 @@
 import { AstUtils, type AstNode, CstUtils, type LangiumDocument } from 'langium';
 import { AstNodeHoverProvider } from 'langium/lsp';
 import type { Hover, HoverParams } from 'vscode-languageserver';
-import { importPath, importTarget } from './imports.js';
+import { importPath, importTarget, sheetElements } from './imports.js';
 import {
     isFnDecl, isImport, isInterface, isKeyframes, isInterfaceMember, isLetDecl, isMixin, isParam, isStyleClass, isTheme, isTokenDef,
     isTokenGroup, isTypeAlias, type Interface, type InterfaceMember, type StyleClass, type Stylesheet, type TokenDef
@@ -66,7 +66,7 @@ export class TssHoverProvider extends AstNodeHoverProvider {
 function importHover(imp: Parameters<typeof importTarget>[0]): string | undefined {
     const target = importTarget(imp);
     if (!target) return undefined;
-    const names = target.elements.map(e => (e as { name?: string }).name).filter((n): n is string => !!n);
+    const names = sheetElements(target).map(e => (e as { name?: string }).name).filter((n): n is string => !!n);
     return `**${importPath(imp)}**${names.length ? `\n\nDeclares ${names.map(code).join(', ')}.` : '\n\nDeclares nothing.'}`;
 }
 
@@ -120,6 +120,7 @@ function classHover(node: StyleClass, model: Model): string {
     const parts = [`class **${cls.name}** → ${code(`.${cls.cssName}`)}`];
     if (cls.parent) parts[0] += `, extends ${cls.parent.name}`;
     if (node.interfaces.length) parts[0] += `, implements ${node.interfaces.map(i => i.$refText).join(', ')}`;
+    if (cls.layer) parts[0] += `, in layer ${cls.layer}`;
     const css = classCss(cls, model).split('\n');
     if (css.length && css[0]) {
         const shown = css.length > MAX_CSS_LINES ? [...css.slice(0, MAX_CSS_LINES), `/* … ${css.length - MAX_CSS_LINES} more lines */`] : css;

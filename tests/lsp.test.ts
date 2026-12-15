@@ -131,6 +131,13 @@ describe('language server with imports', () => {
         expect(result?.contents?.value).toBe('@keyframes **fadeIn**\n\nKeyframes: `from`, `to`. Use it with `animation: fadeIn 300ms;`');
     });
 
+    it('names the layer of a class on hover', async () => {
+        const uri = 'file:///virtual/imports/layered.tss';
+        expect(await open(uri, '@layer components;\n@layer components { class Chip { margin: 0; } }\n')).toEqual([]);
+        const result = await client.request('textDocument/hover', { textDocument: { uri }, position: { line: 1, character: 27 } });
+        expect(result?.contents?.value).toMatch(/^class \*\*Chip\*\* → `\.chip`, in layer components/);
+    });
+
     it('checks the importing file again when an imported file changes', async () => {
         const republished = client.waitFor('textDocument/publishDiagnostics', p => p.uri === page && p.diagnostics.length > 0);
         client.notify('textDocument/didChange', {

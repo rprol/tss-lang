@@ -73,5 +73,14 @@
       "}"
     ],
     "description": "A web font"
+  },
+  "Layer": {
+    "prefix": "layer",
+    "body": [
+      "@layer ${1:components} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "A cascade layer block"
   }
 }
