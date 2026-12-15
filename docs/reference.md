@@ -24,6 +24,8 @@ has_children: true
 | Declaration | `padding: Space.md * 2;` | `padding: 16px;` |
 | Nested rule | `&:hover, & > .icon { … }` | `.x:hover, .x > .icon { … }` |
 | Media query | `@media (width >= Bp.md) { … }` | `@media (width >= 768px) { .x { … } }` |
+| Container query | `@container card (width >= 400px) { … }` | `@container card (width >= 400px) { .x { … } }` |
+| Feature query | `@supports (display: grid-lanes) { … }` | `@supports (display: grid-lanes) { .x { … } }` |
 | Variants | <code>variants { size: Size = "md" { sm { … } md { } } }</code> | `.x[data-size="sm"]`, `.x:not([data-size]), .x[data-size="md"]` |
 | let | `let scale: length[] = [4px, 8px];` | nothing; `scale[1]` is `8px` |
 | Function | `function rem(px: number): length => (px / 16) * 1rem;` | nothing; `rem(24)` is `1.5rem` |
@@ -37,7 +39,7 @@ has_children: true
 
 ## Keywords
 
-`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `dark`, `type`, `variants`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
+`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `dark`, `type`, `variants`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`, `@container`, `@supports`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
 
 ## Design rules
 
@@ -49,11 +51,11 @@ These rules are checked by the compiler:
 4. Themes implement every member of their interface, with the right types; one default per interface.
 5. Classes keep their contracts: required properties, member types, tokens from the right group.
 6. Variants are exhaustive, and their defaults are options.
-7. Selectors and media queries are valid; `::before` and `::after` have `content`.
+7. Selectors, media queries and container queries are valid, and queried containers are declared; `::before` and `::after` have `content`.
 8. Loops are bounded (1000 iterations), and generated classes have unique names.
 9. Design values come from tokens: hard-coded colors, spacing, radii, typography, motion and depth are warnings.
 
 ## Output order
 
 1. Themes: the default theme of each interface, then the others, then the dark theme's `prefers-color-scheme` block.
-2. Classes in source order (loops generate theirs where the loop is). For each class: plain rules in order of first use, then variant rules, then one `@media` block per query, in order of first use.
+2. Classes in source order (loops generate theirs where the loop is). For each class: plain rules in order of first use, then variant rules, then one block per `@media`, `@container` or `@supports` query, in order of first use.

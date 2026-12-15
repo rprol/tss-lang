@@ -45,6 +45,9 @@ class Card {
 | `Unclosed string: add the closing ".` | Close the string on the same line. |
 | ``Unclosed template name: add the closing "`".`` | Close the template class name with a backtick. |
 | `Unexpected character "…".` | Remove it; TSS has no use for it. |
+| `"@keyframes" is not supported yet. Keep it in a plain CSS file next to the TSS output.` | See [what isn't supported yet](faq.md#what-isnt-supported-yet). |
+| `"@media" goes inside a class: class Card { @media … { … } }.` | Queries style a class, so they are written in its body. |
+| `Unexpected "body". A file holds tokens, …; global selectors like "body { … }" are not supported yet.` | Style elements through a class (`class Page { & h1 { … } }`), or keep global rules in a plain CSS file. |
 | `The type goes after the name: write "md: length = …;".` | Write tokens as `name: type = value;`. |
 | `Functions are declared with "function": write "function half(…)".` | Use the keyword `function`. |
 
@@ -281,6 +284,33 @@ class Grid {
 | `Media queries can't use CSS variables, so "Palette.accent" won't work here. Use a token.` | Theme members are `var()`, which media queries can't read. Use a token. |
 | `Unknown value "sideways" for "orientation".` | Use one of the feature's values. |
 | `Unknown media type "screem". Did you mean "screen"?` | Fix the spelling. |
+
+## Container and feature queries
+
+<!-- check -->
+```scss
+class Slot { container: card / inline-size; }
+
+class Card {
+  @container crad (width >= 400px) { display: flex; }
+  @container card (width >= 400px), (height >= 400px) { display: flex; }
+  @supports (display) { display: grid; }
+}
+```
+
+```text
+4:14 error No class declares the container "crad". Did you mean "card"?
+5:35 error A container query has one condition: join features with "and" or "or" instead of a comma.
+6:13 error "(display)" needs a value in @supports: write "(display: …)".
+```
+
+| Message | What to do |
+|:--|:--|
+| `No class declares the container "crad". Did you mean "card"?` | Fix the name, or declare the container in a class: `container: crad / inline-size;`. |
+| `Unknown container feature "widht". Did you mean "width"?` | Container queries test size features and `orientation`. |
+| `A container query has one condition: join features with "and" or "or" instead of a comma.` | Write `(width >= 400px) or (height >= 400px)`. |
+| `"(display)" needs a value in @supports: write "(display: …)".` | `@supports` tests a property with a value. |
+| `Invalid @supports condition "…": don't mix "and" and "or" without parentheses.` | Use only `and`, or only `or`, in one condition. |
 
 ## Programming
 

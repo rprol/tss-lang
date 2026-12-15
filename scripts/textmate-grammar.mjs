@@ -12,6 +12,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = fileURLToPath(new URL('../editors/vscode/syntaxes/tss.tmLanguage.json', import.meta.url));
 
+/** A feature test in parentheses, `(width >= 600px)` or `(display: grid)`, with its name scoped as `nameScope`. */
+const featureParens = nameScope => ({
+  name: 'meta.media-feature.tss',
+  begin: String.raw`\(`,
+  end: String.raw`\)`,
+  beginCaptures: { '0': { name: 'punctuation.definition.parameters.begin.tss' } },
+  endCaptures: { '0': { name: 'punctuation.definition.parameters.end.tss' } },
+  patterns: [
+    { match: String.raw`\G\s*([a-zA-Z-]+)`, captures: { '1': { name: nameScope } } },
+    { name: 'keyword.operator.comparison.tss', match: '>=|<=|<|>|=' },
+    { name: 'punctuation.separator.key-value.tss', match: ':' },
+    ...inc('value')
+  ]
+});
+
 /** References to repository rules: inc('comments') → [{ include: '#comments' }]. */
 const inc = (...names) => names.map(n => ({ include: '#' + n }));
 
@@ -362,7 +377,7 @@ export const grammar = {
       endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
       patterns: inc('class-member')
     },
-    'class-member': { patterns: inc('comments', 'variants', 'use', 'media', 'nested-rule', 'declaration') },
+    'class-member': { patterns: inc('comments', 'variants', 'use', 'media', 'container', 'supports', 'nested-rule', 'declaration') },
     declaration: {
       name: 'meta.property.tss',
       begin: '(' + PNAME + String.raw`)\s*(:)(?!:)`,
@@ -447,6 +462,30 @@ export const grammar = {
           ]
         },
         { name: 'punctuation.separator.comma.tss', match: ',' },
+        { include: '#class-body' }
+      ]
+    },
+    container: {
+      name: 'meta.at-rule.container.tss',
+      begin: String.raw`(@container)\b(?:\s+(?!(?:and|not|or)\b)(` + NAME + '))?',
+      end: String.raw`(?<=\})`,
+      beginCaptures: { '1': { name: 'keyword.control.at-rule.container.tss' }, '2': { name: 'entity.name.type.container.tss' } },
+      patterns: [
+        ...inc('comments'),
+        { name: 'keyword.operator.logical.container.tss', match: String.raw`\b(and|not|or)\b` },
+        featureParens('support.type.property-name.container.tss'),
+        { include: '#class-body' }
+      ]
+    },
+    supports: {
+      name: 'meta.at-rule.supports.tss',
+      begin: String.raw`(@supports)\b`,
+      end: String.raw`(?<=\})`,
+      beginCaptures: { '1': { name: 'keyword.control.at-rule.supports.tss' } },
+      patterns: [
+        ...inc('comments'),
+        { name: 'keyword.operator.logical.supports.tss', match: String.raw`\b(and|not|or)\b` },
+        featureParens('support.type.property-name.tss'),
         { include: '#class-body' }
       ]
     },

@@ -6,7 +6,7 @@ import type { AstNode } from 'langium';
 import {
     type ClassMember, type Declaration, type ForLoop, type Interface, type MediaQuery, type Mixin, type StyleClass,
     type Stylesheet, type Theme, type NestedRule, type UseMixin, type VariantAxis, type VariantCase, type Variants,
-    isDeclaration, isForLoop, isMediaRule, isNestedRule, isStyleClass, isTheme, isUseMixin, isVariants
+    isContainerRule, isDeclaration, isForLoop, isMediaRule, isNestedRule, isStyleClass, isSupportsRule, isTheme, isUseMixin, isVariants, type AtRule
 } from './generated/ast.js';
 import { GrammarUtils } from 'langium';
 import { type Env, EMPTY_ENV, EvalError, Evaluator, MAX_ITERATIONS } from './evaluate.js';
@@ -68,7 +68,7 @@ export interface DeclEntry {
 }
 
 export interface RuleEntry {
-    /** Media queries from outermost to innermost. */
+    /** At-rule preludes (`@media (…)`, `@container …`, `@supports …`) from outermost to innermost. */
     media: string[];
     /** Selector list relative to the class: `&`, `&:hover, &:focus-visible` … */
     selectors: string[];
@@ -152,6 +152,9 @@ export function selectorTexts(rule: NestedRule): string[] {
     const nodes = GrammarUtils.findNodesForProperty(rule.$cstNode, 'selectors');
     return nodes.map(n => normalizeSelector(n.text));
 }
+
+export const isAtRule = (node: unknown): node is AtRule => isMediaRule(node) || isContainerRule(node) || isSupportsRule(node);
+export const atKeyword = (rule: AtRule) => (isMediaRule(rule) ? '@media' : isContainerRule(rule) ? '@container' : '@supports');
 
 export const ruleKey = (media: string[], selectors: string[]) => media.join('\u0001') + '\u0000' + selectors.join(', ');
 export const BASE_KEY = ruleKey([], ['&']);
@@ -286,12 +289,12 @@ export class Model {
             } else if (isNestedRule(member)) {
                 const selectors = composeSelectors(ctx.selectors, selectorTexts(member));
                 this.addMembers(cls, member.members, { ...ctx, selectors, nested: true, node: member });
-            } else if (isMediaRule(member)) {
+            } else if (isAtRule(member)) {
                 if (!member.query) continue;
                 if (ctx.reportAt || this.when) {
                     this.expansions.push({ node: member.query, env: ctx.env, reportAt: ctx.reportAt, prefix: ctx.prefix ?? '', when: this.when });
                 }
-                const media = [...ctx.media, this.evaluator.lenientMediaText(member.query, ctx.env)];
+                const media = [...ctx.media, `${atKeyword(member)} ${this.evaluator.lenientMediaText(member.query, ctx.env)}`];
                 this.addMembers(cls, member.members, { ...ctx, media, nested: true, node: member });
             }
         }

@@ -148,7 +148,7 @@ class Button {
 }
 ```
 
-Pseudo-classes and pseudo-elements are checked: `&:hovr` gets "Did you mean ":hover"?". See [States and media](states-and-media.md).
+Pseudo-classes and pseudo-elements are checked: `&:hovr` gets "Did you mean ":hover"?". See [States and queries](states-and-media.md).
 
 ## 4. Variants and inheritance
 

@@ -946,6 +946,12 @@
           "include": "#media"
         },
         {
+          "include": "#container"
+        },
+        {
+          "include": "#supports"
+        },
+        {
           "include": "#nested-rule"
         },
         {
@@ -1157,6 +1163,125 @@
         {
           "name": "punctuation.separator.comma.tss",
           "match": ","
+        },
+        {
+          "include": "#class-body"
+        }
+      ]
+    },
+    "container": {
+      "name": "meta.at-rule.container.tss",
+      "begin": "(@container)\\b(?:\\s+(?!(?:and|not|or)\\b)([A-Za-z_][\\w-]*))?",
+      "end": "(?<=\\})",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.at-rule.container.tss"
+        },
+        "2": {
+          "name": "entity.name.type.container.tss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "keyword.operator.logical.container.tss",
+          "match": "\\b(and|not|or)\\b"
+        },
+        {
+          "name": "meta.media-feature.tss",
+          "begin": "\\(",
+          "end": "\\)",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.parameters.begin.tss"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.parameters.end.tss"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\G\\s*([a-zA-Z-]+)",
+              "captures": {
+                "1": {
+                  "name": "support.type.property-name.container.tss"
+                }
+              }
+            },
+            {
+              "name": "keyword.operator.comparison.tss",
+              "match": ">=|<=|<|>|="
+            },
+            {
+              "name": "punctuation.separator.key-value.tss",
+              "match": ":"
+            },
+            {
+              "include": "#value"
+            }
+          ]
+        },
+        {
+          "include": "#class-body"
+        }
+      ]
+    },
+    "supports": {
+      "name": "meta.at-rule.supports.tss",
+      "begin": "(@supports)\\b",
+      "end": "(?<=\\})",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.at-rule.supports.tss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "keyword.operator.logical.supports.tss",
+          "match": "\\b(and|not|or)\\b"
+        },
+        {
+          "name": "meta.media-feature.tss",
+          "begin": "\\(",
+          "end": "\\)",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.parameters.begin.tss"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.parameters.end.tss"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\G\\s*([a-zA-Z-]+)",
+              "captures": {
+                "1": {
+                  "name": "support.type.property-name.tss"
+                }
+              }
+            },
+            {
+              "name": "keyword.operator.comparison.tss",
+              "match": ">=|<=|<|>|="
+            },
+            {
+              "name": "punctuation.separator.key-value.tss",
+              "match": ":"
+            },
+            {
+              "include": "#value"
+            }
+          ]
         },
         {
           "include": "#class-body"

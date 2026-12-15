@@ -63,7 +63,7 @@ function printRule(rule: RuleEntry, cls: ResolvedClass, model: Model): string {
     return `${selector} {\n${lines.join('\n')}\n}`;
 }
 
-/** Plain rules first, then one @media block per query (in order of first use). */
+/** Plain rules first, then one block per at-rule (@media, @container, @supports), in order of first use. */
 function printRules(rules: RuleEntry[], depth: number, cls: ResolvedClass, model: Model): string {
     const blocks: string[] = [];
     const groups = new Map<string, RuleEntry[]>();
@@ -80,7 +80,7 @@ function printRules(rules: RuleEntry[], depth: number, cls: ResolvedClass, model
     }
     for (const [query, group] of groups) {
         const inner = printRules(group, depth + 1, cls, model);
-        if (inner) blocks.push(`@media ${query} {\n${indent(inner, 1)}\n}`);
+        if (inner) blocks.push(`${query} {\n${indent(inner, 1)}\n}`);
     }
     return blocks.join('\n\n');
 }

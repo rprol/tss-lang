@@ -137,6 +137,48 @@ describe('themes', () => {
     });
 });
 
+describe('container and feature queries', () => {
+    const SHELL = 'tokens Bp: length { md = 400px; }\nclass Shell { container: card / inline-size; }\n';
+
+    it('compiles @container and @supports, nested in @media too', async () => {
+        const out = await css(SHELL + `class Card {
+  display: block;
+  @container card (width >= Bp.md) { display: flex; }
+  @supports (display: grid-lanes) { display: grid-lanes; }
+  @media (width >= Bp.md) { @container (orientation: landscape) { display: grid; } }
+}`);
+        expect(out).toContain('@container card (width >= 400px) {\n  .card {\n    display: flex;\n  }\n}');
+        expect(out).toContain('@supports (display: grid-lanes) {\n  .card {\n    display: grid-lanes;\n  }\n}');
+        expect(out).toContain('@media (width >= 400px) {\n  @container (orientation: landscape) {\n    .card {\n      display: grid;\n    }\n  }\n}');
+    });
+
+    it('checks container names and features', async () => {
+        expect(messages(await compile(SHELL + 'class A { @container crad (widht > 1px) { display: flex; } }'))).toEqual([
+            'No class declares the container "crad". Did you mean "card"?',
+            'Unknown container feature "widht". Did you mean "width"?'
+        ]);
+        expect(messages(await compile('class A { @container side (width > 1px) { display: flex; } }')))
+            .toEqual(['No class declares the container "side". Declare it in a class with "container: side / inline-size;".']);
+        expect(messages(await compile('class A { container-name: side; @container side (width > 1px) { display: flex; } }'))).toEqual([]);
+    });
+
+    it('checks the shape of @supports but not the features it tests', async () => {
+        expect(messages(await compile('class A { @supports (display) { display: grid; } }')))
+            .toEqual(['"(display)" needs a value in @supports: write "(display: …)".']);
+        expect(messages(await compile('class A { @supports (display: grid) or (gap: 1px) and (x: y) { display: grid; } }')))
+            .toEqual(['Invalid @supports condition "(display: grid) or (gap: 1px) and (x: y)": don\'t mix "and" and "or" without parentheses.']);
+        expect(messages(await compile('class A { @supports not (anchor-name: --a) { color: redd; } }'))).toEqual(['Invalid value "redd" for "color".']);
+    });
+
+    it('explains unsupported at-rules and top-level selectors', async () => {
+        expect(messages(await compile('@keyframes spin { }'))).toEqual(['"@keyframes" is not supported yet. Keep it in a plain CSS file next to the TSS output.']);
+        expect(messages(await compile('body { margin: 0; }'))).toEqual([
+            'Unexpected "body". A file holds tokens, interfaces, themes, types, classes, let, functions, mixins and loops; global selectors like "body { … }" are not supported yet.'
+        ]);
+        expect(messages(await compile('@media (width > 1px) { }'))).toEqual(['"@media" goes inside a class: class Card { @media … { … } }.']);
+    });
+});
+
 describe('dark themes', () => {
     const PALETTE = 'interface P { bg: color; }\n';
 

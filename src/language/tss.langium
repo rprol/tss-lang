@@ -51,7 +51,7 @@ StyleClass:
     '{' members+=ClassMember* '}';
 
 ClassMember:
-    Declaration | Variants | NestedRule | MediaRule | UseMixin;
+    Declaration | Variants | NestedRule | MediaRule | ContainerRule | SupportsRule | UseMixin;
 
 // ---------------------------------------------------------------- states and nesting
 
@@ -72,6 +72,15 @@ SelectorPart returns string:
 
 MediaRule:
     '@media' query=MediaQuery '{' members+=ClassMember* '}';
+
+// `@container card (width >= 400px)`: an optional container name, then the conditions.
+ContainerRule:
+    '@container' query=MediaQuery '{' members+=ClassMember* '}';
+
+SupportsRule:
+    '@supports' query=MediaQuery '{' members+=ClassMember* '}';
+
+type AtRule = MediaRule | ContainerRule | SupportsRule;
 
 MediaQuery:
     parts+=MediaPart+;

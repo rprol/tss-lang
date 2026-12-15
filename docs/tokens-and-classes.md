@@ -135,7 +135,7 @@ class IconButton {
 
 ### Inheritance
 
-`extends` copies the parent's declarations at compile time; the child overrides them. States, media queries and variants are inherited too (see [States and media](states-and-media.md) and [Variants](variants.md)).
+`extends` copies the parent's declarations at compile time; the child overrides them. States, media queries and variants are inherited too (see [States and queries](states-and-media.md) and [Variants](variants.md)).
 
 <!-- check -->
 ```scss

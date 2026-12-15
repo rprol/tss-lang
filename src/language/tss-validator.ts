@@ -10,15 +10,16 @@ import {
     type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
     type TokenRef, type TssAstType, type Value, type ValuePart,
     type MediaFeature, type MediaQuery, type NestedRule,
-    isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaRule, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
+    isContainerRule, isSupportsRule, isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
 import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName, tokenType } from './evaluate.js';
-import { BASE_KEY, findCycle, getModel, type Model, type Problem, type ResolvedClass, selectorTexts } from './model.js';
+import { BASE_KEY, findCycle, getModel, isAtRule, type Model, type Problem, type ResolvedClass, selectorTexts } from './model.js';
 import { article, cssMatchesType, didYouMean, matchesPrimitive, PRIMITIVE_TYPES, type PrimitiveType, render, sampleOf, typeOfValue } from './types.js';
 import {
-    DISCRETE_FEATURES, hasCssVariable, isKnownProperty, LEGACY_PSEUDO_ELEMENTS, MEDIA_TYPES, MEDIA_WORDS, mediaFeatureNames,
-    propertyAccepts, propertyNames, PSEUDO_CLASSES, PSEUDO_ELEMENTS, pseudosIn, RANGE_FEATURES
+    hasCssVariable, isKnownProperty, LEGACY_PSEUDO_ELEMENTS, MEDIA_TYPES, MEDIA_WORDS,
+    propertyAccepts, propertyNames, PSEUDO_CLASSES, PSEUDO_ELEMENTS, pseudosIn,
+    CONTAINER_FEATURES, featureNames, type FeatureSet, MEDIA_FEATURES
 } from './css-knowledge.js';
 import * as csstree from 'css-tree';
 import { lintStylesheet } from './design-lint.js';
@@ -46,9 +47,10 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     checkThemeReferences(root, model, report);
     for (const cls of model.classes) checkContracts(cls, model, report);
     for (const node of AstUtils.streamAst(root)) {
-        if (isDeclaration(node) && isStatic(node)) checkDeclaration(node, EMPTY_ENV, model.evaluator, report);
-        else if (isNestedRule(node)) checkSelectors(node, report);
-        else if (isMediaRule(node) && node.query && isStatic(node)) checkMediaQuery(node.query, EMPTY_ENV, model.evaluator, report);
+        if (isDeclaration(node) && isStatic(node)) {
+            if (!featureTested(node)) checkDeclaration(node, EMPTY_ENV, model.evaluator, report);
+        } else if (isNestedRule(node)) checkSelectors(node, report);
+        else if (isAtRule(node) && node.query && isStatic(node)) checkAtRuleQuery(node.query, EMPTY_ENV, model, report);
     }
     for (const cls of model.classes) checkPseudoContent(cls, report);
     checkPrograms(root, model, p => problems.push(p));
@@ -61,8 +63,9 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
             property: exp.reportAt ? undefined : property,
             when: exp.when
         });
-        if (isDeclaration(exp.node)) checkDeclaration(exp.node, exp.env, model.evaluator, redirect);
-        else checkMediaQuery(exp.node, exp.env, model.evaluator, redirect);
+        if (isDeclaration(exp.node)) {
+            if (!featureTested(exp.node)) checkDeclaration(exp.node, exp.env, model.evaluator, redirect);
+        } else checkAtRuleQuery(exp.node, exp.env, model, redirect);
     }
     problems.push(...model.problems);
     // Token recommendations, except on declarations that already have an error.
@@ -474,7 +477,18 @@ function lexingMessage(d: Diagnostic, lineText: string): string {
     const ch = lineText.slice(d.range.start.character, d.range.start.character + 1);
     if (ch === '`') return 'Unclosed template name: add the closing "`".';
     if (ch === '"' || ch === "'") return `Unclosed string: add the closing ${ch}.`;
+    const atRule = /^@[\w-]+/.exec(lineText.slice(d.range.start.character))?.[0];
+    if (atRule) return `"${atRule}" is not supported yet. Keep it in a plain CSS file next to the TSS output.`;
     return ch ? `Unexpected character "${ch}".` : 'Unexpected character.';
+}
+
+function topLevelMessage(actual: string): string {
+    if (actual === '}') return 'Unexpected "}": there is no block to close here.';
+    if (['@media', '@container', '@supports'].includes(actual)) return `"${actual}" goes inside a class: class Card { ${actual} … { … } }.`;
+    if (/^[a-z][\w-]*$/.test(actual)) {
+        return `Unexpected "${actual}". A file holds tokens, interfaces, themes, types, classes, let, functions, mixins and loops; global selectors like "${actual} { … }" are not supported yet.`;
+    }
+    return `Unexpected ${found(actual)}.`;
 }
 
 export function parsingMessage(raw: string): string {
@@ -482,10 +496,11 @@ export function parsingMessage(raw: string): string {
     if (m) {
         const [, expected, actual] = m;
         if (actual === '') return `Unexpected end of file: expected ${friendlyToken(expected)}. Is a "}" missing?`;
+        if (expected === 'EOF') return topLevelMessage(actual);
         return `Expected ${friendlyToken(expected)} but found ${found(actual)}.`;
     }
     m = /^Expecting end of file but found `([\s\S]*)`\.$/.exec(raw);
-    if (m) return m[1] === '}' ? 'Unexpected "}": there is no block to close here.' : `Unexpected ${found(m[1])}.`;
+    if (m) return m[1] === '}' ? 'Unexpected "}": there is no block to close here.' : topLevelMessage(m[1]);
     m = /but found: '([\s\S]*)'/.exec(raw) ?? /but found: `([\s\S]*)`/.exec(raw);
     if (m) {
         if (m[1] === '' || m[1] === '<EOF>') return 'Unexpected end of file. Is a "}" missing?';
@@ -546,6 +561,113 @@ function checkPseudoContent(cls: ResolvedClass, report: Report) {
     }
 }
 
+// ---------------------------------------------------------------- at-rules
+
+function checkAtRuleQuery(query: MediaQuery, env: Env, model: Model, report: Report) {
+    const rule = query.$container;
+    if (isContainerRule(rule)) checkContainerQuery(query, env, model, report);
+    else if (isSupportsRule(rule)) checkSupportsQuery(query, report);
+    else checkMediaQuery(query, env, model.evaluator, report);
+}
+
+const LOGIC_WORDS = ['and', 'or', 'not'];
+
+/** `[name] [not] (feature) [and|or (feature)]…`, with the name declared by some class. */
+function checkContainerQuery(query: MediaQuery, env: Env, model: Model, report: Report) {
+    const parts = [...query.parts];
+    const first = parts[0];
+    if (isMediaWord(first) && !LOGIC_WORDS.includes(first.word.toLowerCase())) {
+        parts.shift();
+        const names = containerNames(model);
+        if (!names.has(first.word)) {
+            const suggestion = didYouMean(first.word, [...names]);
+            report(first, `No class declares the container "${first.word}".${suggestion || ` Declare it in a class with "container: ${first.word} / inline-size;".`}`);
+        }
+    }
+    let precise = false;
+    for (const part of parts) {
+        if (isMediaComma(part)) {
+            report(part, 'A container query has one condition: join features with "and" or "or" instead of a comma.');
+            return;
+        }
+        if (isMediaWord(part) && !LOGIC_WORDS.includes(part.word.toLowerCase())) {
+            report(part, `Unexpected "${part.word}" in a container query: the container name comes first, then features in parentheses.`);
+            return;
+        }
+        if (isMediaFeature(part) && checkMediaFeature(part, env, model.evaluator, report, CONTAINER_FEATURES)) precise = true;
+    }
+    if (precise) return;
+    const problem = conditionProblem(parts);
+    if (problem) report(query, `Invalid container query "${cstText(query)}": ${problem}`);
+}
+
+/** `[not] (property: value) [and|or (property: value)]…`. Feature names are not checked: that is what @supports is for. */
+function checkSupportsQuery(query: MediaQuery, report: Report) {
+    for (const part of query.parts) {
+        if (isMediaComma(part)) return report(part, '@supports has one condition: join tests with "and" or "or" instead of a comma.');
+        if (isMediaWord(part) && !LOGIC_WORDS.includes(part.word.toLowerCase())) {
+            return report(part, `Unexpected "${part.word}" in @supports: write a test like "(display: grid)".`);
+        }
+        if (isMediaFeature(part) && (part.op !== ':' || !part.value)) {
+            return report(part, `"(${part.name})" needs a value in @supports: write "(${part.name}: …)".`);
+        }
+    }
+    const problem = conditionProblem(query.parts);
+    if (problem) report(query, `Invalid @supports condition "${cstText(query)}": ${problem}`);
+}
+
+const cstText = (node: AstNode) => (node.$cstNode?.text ?? '').replace(/\s+/g, ' ');
+
+/** `[not] (x) [and|or (x)]…` without mixing "and" and "or". */
+function conditionProblem(parts: MediaQuery['parts']): string | undefined {
+    let i = 0;
+    const word = (w: string) => isMediaWord(parts[i]) && (parts[i] as { word: string }).word.toLowerCase() === w;
+    if (word('not')) i++;
+    if (!isMediaFeature(parts[i])) return 'expected a test in parentheses.';
+    i++;
+    let joiner: string | undefined;
+    while (i < parts.length) {
+        if (!(word('and') || word('or'))) return 'join tests with "and" or "or".';
+        const w = (parts[i] as { word: string }).word.toLowerCase();
+        if (joiner && joiner !== w) return 'don\'t mix "and" and "or" without parentheses.';
+        joiner = w;
+        i++;
+        if (word('not')) i++;
+        if (!isMediaFeature(parts[i])) return `"${joiner}" must be followed by a test in parentheses.`;
+        i++;
+    }
+    return undefined;
+}
+
+const containerNamesCache = new WeakMap<Model, Set<string>>();
+
+/** Names declared with `container-name: a b;` or `container: a b / inline-size;` anywhere in the file. */
+function containerNames(model: Model): Set<string> {
+    const cached = containerNamesCache.get(model);
+    if (cached) return cached;
+    const names = new Set<string>();
+    for (const cls of model.classes) {
+        for (const rule of [...cls.rules.values(), ...cls.variantRules.values()]) {
+            for (const { property, decl, env } of rule.decls.values()) {
+                if (property !== 'container-name' && property !== 'container') continue;
+                const text = model.evaluator.lenientValueText(decl.value, env);
+                const list = property === 'container' ? text.split('/')[0] : text;
+                for (const name of list.trim().split(/\s+/)) if (name && name !== 'none') names.add(name);
+            }
+        }
+    }
+    containerNamesCache.set(model, names);
+    return names;
+}
+
+/** A declaration inside `@supports (property: …)` that tests its own property is not checked. */
+function featureTested(decl: Declaration): boolean {
+    for (let node: AstNode | undefined = decl.$container; node; node = node.$container) {
+        if (isSupportsRule(node) && node.query?.parts.some(p => isMediaFeature(p) && p.name === decl.property)) return true;
+    }
+    return false;
+}
+
 // ---------------------------------------------------------------- media
 
 const MEDIA_CSS_TYPE = { length: 'length', ratio: 'ratio', resolution: 'resolution', integer: 'integer' } as const;
@@ -569,7 +691,11 @@ export function checkMediaQuery(query: MediaQuery, env: Env, evaluator: Evaluato
 }
 
 /** Returns true when it reported something. */
-function checkMediaFeature(feature: MediaFeature, env: Env, evaluator: Evaluator, report: Report): boolean {
+function checkMediaFeature(feature: MediaFeature, env: Env, evaluator: Evaluator, report: Report, set: FeatureSet = MEDIA_FEATURES): boolean {
+    const RANGE_FEATURES = set.range;
+    const DISCRETE_FEATURES = set.discrete;
+    const what = set.kind;
+    const queries = set === MEDIA_FEATURES ? 'Media queries' : 'Container queries';
     const name = feature.name.toLowerCase();
     const prefix = /^(min|max)-/.exec(name)?.[0];
     const base = prefix ? name.slice(prefix.length) : name;
@@ -579,7 +705,7 @@ function checkMediaFeature(feature: MediaFeature, env: Env, evaluator: Evaluator
     };
     if (prefix) {
         if (DISCRETE_FEATURES[base]) return say(`"${name}" is not allowed: "${base}" is not a range feature. Use "(${base}: …)".`);
-        if (!RANGE_FEATURES[base]) return say(`Unknown media feature "${feature.name}".${didYouMean(name, mediaFeatureNames())}`);
+        if (!RANGE_FEATURES[base]) return say(`Unknown ${what} "${feature.name}".${didYouMean(name, featureNames(set))}`);
         if (!feature.op) return say(`"${name}" needs a value, like "(${name}: ${base.includes('width') || base.includes('height') ? '600px' : '…'})".`);
         if (feature.op !== ':') return say(`"${name}" can't be used with "${feature.op}": write "(${base} ${feature.op} …)" or "(${name}: …)".`);
     } else if (DISCRETE_FEATURES[name]) {
@@ -593,15 +719,15 @@ function checkMediaFeature(feature: MediaFeature, env: Env, evaluator: Evaluator
         }
         return false;
     } else if (!RANGE_FEATURES[name]) {
-        return say(`Unknown media feature "${feature.name}".${didYouMean(name, mediaFeatureNames())}`);
+        return say(`Unknown ${what} "${feature.name}".${didYouMean(name, featureNames(set))}`);
     }
     if (!feature.value) return false;
     const type = RANGE_FEATURES[base];
     const themeRef = refsIn(feature.value).find(r => isInterfaceMember(r.ref.ref));
-    if (themeRef) return say(`Media queries can't use CSS variables, so "${themeRef.ref.$refText}" won't work here. Use a token.`);
+    if (themeRef) return say(`${queries} can't use CSS variables, so "${themeRef.ref.$refText}" won't work here. Use a token.`);
     try {
         const sample = evaluator.valueText(feature.value, env, { samples: true });
-        if (hasCssVariable(sample)) return say('Media queries can\'t use CSS variables (var()). Use a token.');
+        if (hasCssVariable(sample)) return say(`${queries} can't use CSS variables (var()). Use a token.`);
         if (!cssMatchesType(sample, MEDIA_CSS_TYPE[type])) {
             const refs = refsIn(feature.value).filter(r => r.ref.ref && symbolType(r));
             if (refs.length) return say(`${name} needs ${article(type)}, but ${refs.map(r => `${r.ref.$refText} is ${article(symbolType(r)!)}`).join(', ')}.`);

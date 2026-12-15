@@ -147,3 +147,24 @@ export function mediaFeatureNames(): string[] {
     const range = Object.keys(RANGE_FEATURES);
     return [...range, ...range.map(r => `min-${r}`), ...range.map(r => `max-${r}`), ...Object.keys(DISCRETE_FEATURES)];
 }
+
+/** Which features a query may use, and how to name them in messages. */
+export interface FeatureSet {
+    kind: string;
+    range: Record<string, MediaValueType>;
+    discrete: Record<string, string[]>;
+}
+
+export const MEDIA_FEATURES: FeatureSet = { kind: 'media feature', range: RANGE_FEATURES, discrete: DISCRETE_FEATURES };
+
+/** Size container features (style() queries are not supported yet). */
+export const CONTAINER_FEATURES: FeatureSet = {
+    kind: 'container feature',
+    range: { 'width': 'length', 'height': 'length', 'inline-size': 'length', 'block-size': 'length', 'aspect-ratio': 'ratio' },
+    discrete: { 'orientation': ['portrait', 'landscape'] }
+};
+
+export function featureNames(set: FeatureSet): string[] {
+    const range = Object.keys(set.range);
+    return [...range, ...range.map(r => `min-${r}`), ...range.map(r => `max-${r}`), ...Object.keys(set.discrete)];
+}

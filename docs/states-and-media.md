@@ -1,10 +1,10 @@
 ---
-title: States and media
+title: States and queries
 parent: Language
 nav_order: 5
 ---
 
-# States, nesting and media queries
+# States, nesting and queries
 
 ## Nested rules
 
@@ -212,3 +212,105 @@ class Bad {
 12:10 error Media queries can't use CSS variables, so "Palette.bg" won't work here. Use a token.
 13:10 error Unknown media type "scren". Did you mean "screen"?
 ```
+
+## Container queries
+
+`@container` styles a class by the size of a containing element instead of the viewport. Give the container a name in the class that is the container, with `container` or `container-name`, then query it by name:
+
+<!-- check -->
+```scss
+tokens Space: length { sm = 8px; md = 16px; }
+tokens Width: length { card = 360px; }
+
+class CardSlot {
+  container: card / inline-size;
+}
+
+class Card {
+  display: grid;
+  gap: Space.sm;
+  @container card (width >= Width.card) {
+    grid-template-columns: 1fr 2fr;
+    gap: Space.md;
+  }
+}
+```
+
+```css
+.card-slot {
+  container: card / inline-size;
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+}
+
+@container card (width >= 360px) {
+  .card {
+    grid-template-columns: 1fr 2fr;
+    gap: 16px;
+  }
+}
+```
+
+The name is optional: without it, the query applies to the nearest container. Container queries can be nested in `@media`, and the other way around.
+
+### Container query checks
+
+- The container name must be declared by some class in the file, with `container: name / …` or `container-name: name`.
+- Features are the size features `width`, `height`, `inline-size`, `block-size` and `aspect-ratio` (also with `min-` and `max-`), and `orientation`. `style()` queries are not supported yet.
+- As in media queries, values must have the right type, and can't use theme members, which are CSS variables.
+- One condition per query: join features with `and` or `or`, not with commas.
+
+<!-- check -->
+```scss
+class Slot { container: card / inline-size; }
+
+class Card {
+  @container crad (width >= 400px) { display: flex; }
+  @container card (widht >= 400px) { display: flex; }
+  @container card (hover: hover) { display: flex; }
+}
+```
+
+```text
+4:14 error No class declares the container "crad". Did you mean "card"?
+5:19 error Unknown container feature "widht". Did you mean "width"?
+6:19 error Unknown container feature "hover".
+```
+
+## Feature queries
+
+`@supports` applies declarations only in browsers that support a feature. A declaration inside `@supports` that tests its own property is not checked, because detecting features the compiler may not know yet is the point:
+
+<!-- check -->
+```scss
+tokens Space: length { md = 16px; }
+
+class Gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: Space.md;
+  @supports (display: grid-lanes) {
+    display: grid-lanes;
+  }
+}
+```
+
+```css
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@supports (display: grid-lanes) {
+  .gallery {
+    display: grid-lanes;
+  }
+}
+```
+
+The condition is checked for its shape: tests in parentheses with a value, `(display: grid)`, optionally joined with `and` or `or` and negated with `not`. `selector()` tests are not supported yet.
+

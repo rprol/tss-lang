@@ -24,7 +24,7 @@ Sass has variables, mixins, functions and loops, and so does TSS. The difference
 | Themes | build your own with maps and custom properties | built in: interfaces, themes, `data-theme` |
 | Variants | by convention (`.button--sm`) | declared, exhaustive, with TypeScript types |
 | Design rules | lint plugins | contracts and token recommendations in the compiler |
-| CSS coverage | all of CSS | classes, states, `@media` and themes; see [what's not supported yet](#what-isnt-supported-yet) |
+| CSS coverage | all of CSS | classes, states, `@media`, `@container`, `@supports` and themes; see [what's not supported yet](#what-isnt-supported-yet) |
 
 ## How is it different from CSS-in-JS?
 
@@ -60,9 +60,10 @@ There is no bundler plugin yet. Run `tssc` before the bundler (`"build": "tssc s
 
 ## What isn't supported yet?
 
-TSS covers classes, states, nesting, `@media` and themes. These parts of CSS are not supported yet:
+TSS covers classes, states, nesting, `@media`, `@container`, `@supports` and themes. These parts of CSS are not supported yet:
 
-- `@keyframes`, `@font-face`, `@supports`, `@container`, `@layer` and `@import`
+- `@keyframes`, `@font-face`, `@layer` and `@import`
+- `style()` container queries and `selector()` feature tests
 - global selectors like `body` or `h1` at the top level (inside a class, `& h1 { … }` works)
 - ids, and several files that share tokens (`import`)
 
