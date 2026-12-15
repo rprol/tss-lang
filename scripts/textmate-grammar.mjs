@@ -256,10 +256,11 @@ export const grammar = {
       endCaptures: { '0': { name: 'punctuation.terminator.tss' } },
       patterns: inc('comments', 'type-annotation', 'expression')
     },
+    // Only right after the function or mixin name (\G), so parentheses in a body stay expressions.
     params: {
-      begin: String.raw`\(`,
+      begin: String.raw`\G\s*(\()`,
       end: String.raw`\)`,
-      beginCaptures: { '0': { name: 'punctuation.definition.parameters.begin.tss' } },
+      beginCaptures: { '1': { name: 'punctuation.definition.parameters.begin.tss' } },
       endCaptures: { '0': { name: 'punctuation.definition.parameters.end.tss' } },
       patterns: [
         ...inc('comments'),
@@ -332,7 +333,12 @@ export const grammar = {
           begin: String.raw`\b(in)\b`,
           end: String.raw`(?=\{)`,
           beginCaptures: { '1': { name: 'keyword.control.in.tss' } },
-          patterns: inc('expression')
+          patterns: [
+            // A bare name is the loop source: a token group or interface, or a let variable.
+            { name: 'entity.name.type.token-group.tss', match: String.raw`\b[A-Z][\w-]*\b(?![.(])` },
+            { name: 'variable.other.readwrite.tss', match: String.raw`(?<![\w.-])[a-z_][\w-]*\b(?![.(\w-])` },
+            ...inc('expression')
+          ]
         },
         { name: 'variable.other.readwrite.tss', match: NAME },
         { name: 'punctuation.section.parens.tss', match: '[(),]' },

@@ -104,6 +104,10 @@ describe('TextMate grammar', () => {
         ['function rem(px: number): length => (px / 16) * 1rem;', 'function', 'storage.type.function.tss'],
         ['function rem(px: number): length => (px / 16) * 1rem;', 'rem', 'entity.name.function.tss'],
         ['function rem(px: number): length => (px / 16) * 1rem;', '=>', 'keyword.operator.arrow.tss'],
+        ['function rem(px: number): length => (px / 16) * 1rem;', '(', 'punctuation.section.parens.begin.tss', 1],
+        ['function rem(px: number): length => (px / 16) * 1rem;', '/', 'keyword.operator.arithmetic.tss'],
+        ['for (name, c) in Palette { }', 'Palette', 'entity.name.type.token-group.tss'],
+        ['let s = [1px]; for x in s { }', 's', 'variable.other.readwrite.tss', 1],
         ['function pick(n: number): length => if n > 2 { 8px } else { 2px };', 'if', 'keyword.control.conditional.tss'],
         ['let scale: length[] = [4px, 8px];', 'let', 'storage.type.let.tss'],
         ['for (name, size) in Space { class `p-${name}` { padding: size; } }', 'for', 'keyword.control.loop.tss'],
@@ -111,8 +115,8 @@ describe('TextMate grammar', () => {
         ['for (name, size) in Space { class `p-${name}` { padding: size; } }', '${', 'punctuation.definition.template-expression.begin.tss'],
         ['for i in 1..=4 { class `m-${i}` { margin: i * 1px; } }', '..=', 'keyword.operator.range.tss'],
         ['// note\nclass A { color: red; }', '// note', 'comment.line.double-slash.tss']
-    ])('%s: "%s" is %s', (source, text, scope) => {
-        expect(scopeOf(source, text)).toContain(scope);
+    ] as Array<[string, string, string, number?]>)('%s: "%s" is %s', (source, text, scope, nth = 0) => {
+        expect(scopeOf(source, text, nth)).toContain(scope);
     });
 
     it('does not include trailing spaces in media feature names', () => {

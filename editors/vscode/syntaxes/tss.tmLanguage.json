@@ -646,10 +646,10 @@
       ]
     },
     "params": {
-      "begin": "\\(",
+      "begin": "\\G\\s*(\\()",
       "end": "\\)",
       "beginCaptures": {
-        "0": {
+        "1": {
           "name": "punctuation.definition.parameters.begin.tss"
         }
       },
@@ -856,6 +856,14 @@
             }
           },
           "patterns": [
+            {
+              "name": "entity.name.type.token-group.tss",
+              "match": "\\b[A-Z][\\w-]*\\b(?![.(])"
+            },
+            {
+              "name": "variable.other.readwrite.tss",
+              "match": "(?<![\\w.-])[a-z_][\\w-]*\\b(?![.(\\w-])"
+            },
             {
               "include": "#expression"
             }
