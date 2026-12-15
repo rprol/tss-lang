@@ -230,6 +230,15 @@ class Button {
 | `Duplicate variant "size" in "Button".` / `Duplicate case "sm" in variant "size".` | Remove one. |
 | `Variants must be written directly in the class body.` | Move `variants` out of nested rules and media queries. |
 
+## Fields
+
+| Message | What to do |
+|:--|:--|
+| `The default of field "value" must be a percentage, but "50px" is not.` | Fix the default or the type. |
+| `Type mismatch in "color": size is a length (a field of "Progress").` | Use the field where its type fits. |
+| `Duplicate field "value" in "Progress": it is already defined on line 2.` | Rename or remove one. |
+| `Fields must be written directly in the class body.` | Move `fields` out of nested rules and media queries. Mixins and generated classes can't have fields yet. |
+
 ## Selectors
 
 <!-- check -->

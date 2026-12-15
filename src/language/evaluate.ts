@@ -2,9 +2,9 @@
  * Compile-time evaluator. Values are typed (see TssValue in types.ts);
  * problems throw EvalError with the node to report on.
  */
-import type { AstNode } from 'langium';
+import { AstUtils, type AstNode } from 'langium';
 import {
-    type Expression, type FnDecl, type ForSource, type Interface, type LetDecl, type MediaQuery, type Mixin,
+    type Expression, type Field, type FnDecl, type ForSource, type StyleClass, isFields, isStyleClass, type Interface, type LetDecl, type MediaQuery, type Mixin,
     type Param, type Stylesheet, type TokenDef, type TokenGroup, type TypeExpr, type Value, type ValuePart, type ValueSymbol,
     isArrayExpr, isBinaryExpr, isCallExpr, isColorLit, isFnDecl, isFunctionCall, isIdent, isIfExpr, isIndexRef,
     isInterface, isInterfaceMember, isLetDecl, isMediaComma, isMediaFeature, isMediaWord, isMixin, isNameExpr, isNegExpr,
@@ -328,11 +328,37 @@ export class Evaluator {
     lookup(name: string, env: Env, node: AstNode, options: EvalOptions = {}): TssValue {
         const bound = env.get(name);
         if (bound) return bound;
+        const found = this.field(name, node);
+        if (found) return this.fieldValue(found, options);
         const decl = this.lets.get(name);
         if (decl) return this.letValue(decl, node);
         const group = this.groups.get(name);
         if (group) return this.record(group, options, node);
         return text(name);
+    }
+
+    /** A field of the class that contains the node (or of its parents). */
+    field(name: string, node: AstNode): FoundField | undefined {
+        const seen = new Set<StyleClass>();
+        for (let cls = AstUtils.getContainerOfType(node, isStyleClass); cls && !seen.has(cls); cls = cls.parent?.ref) {
+            seen.add(cls);
+            for (const member of cls.members) {
+                if (!isFields(member)) continue;
+                const field = member.fields.find(f => f.name === name);
+                if (field) return { field, owner: cls };
+            }
+        }
+        return undefined;
+    }
+
+    fieldValue({ field, owner }: FoundField, options: EvalOptions = {}): TssValue {
+        const type = field.type as PrimitiveType;
+        if (options.samples) {
+            const sample = sampleOf(type);
+            if (sample) return sample;
+        }
+        const fallback = field.default ? `, ${this.valueText(field.default, EMPTY_ENV, options)}` : '';
+        return text(`var(${fieldProperty(owner, field)}${fallback})`, false, type === 'any' ? undefined : type);
     }
 
     /** Is the name bound to something other than a CSS keyword? */
@@ -516,6 +542,16 @@ export class Evaluator {
             throw new EvalError(`"${name}" can't be part of a class name: it is ${value.kind === 'list' ? 'a list' : 'not text'}.`, node);
         });
     }
+}
+
+export interface FoundField {
+    field: Field;
+    owner: StyleClass;
+}
+
+/** `--progress-value` for field `value` of class `Progress`. */
+export function fieldProperty(owner: StyleClass, field: Field): string {
+    return customProperty(owner.name ?? 'generated', field.name);
 }
 
 /** A token's type: its own, else its group's. Untyped tokens (an error) act as "any". */

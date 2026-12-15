@@ -51,7 +51,7 @@ StyleClass:
     '{' members+=ClassMember* '}';
 
 ClassMember:
-    Declaration | Variants | NestedRule | MediaRule | ContainerRule | SupportsRule | UseMixin;
+    Declaration | Variants | Fields | NestedRule | MediaRule | ContainerRule | SupportsRule | UseMixin;
 
 // ---------------------------------------------------------------- states and nesting
 
@@ -110,6 +110,15 @@ VariantAxis:
 
 VariantCase:
     name=Name '{' members+=ClassMember* '}';
+
+// ---------------------------------------------------------------- fields
+
+// Typed values passed from markup as custom properties: `style="--progress-value: 40%"`.
+Fields:
+    'fields' '{' fields+=Field* '}';
+
+Field:
+    name=Name ':' type=PrimitiveType ('=' default=Value)? ';';
 
 Declaration:
     property=Name ':' value=Value important?='!important'? ';';
@@ -223,7 +232,7 @@ QualifiedName returns string:
 // Keywords are valid names too, so `color` works as a property or token name.
 Name returns string:
     IDENT | PrimitiveType | 'tokens' | 'class' | 'extends' | 'implements' | 'interface'
-    | 'theme' | 'default' | 'dark' | 'type' | 'variants';
+    | 'theme' | 'default' | 'dark' | 'type' | 'variants' | 'fields';
 
 // ---------------------------------------------------------------- terminals
 

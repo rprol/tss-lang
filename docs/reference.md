@@ -27,6 +27,7 @@ has_children: true
 | Container query | `@container card (width >= 400px) { … }` | `@container card (width >= 400px) { .x { … } }` |
 | Feature query | `@supports (display: grid-lanes) { … }` | `@supports (display: grid-lanes) { .x { … } }` |
 | Variants | <code>variants { size: Size = "md" { sm { … } md { } } }</code> | `.x[data-size="sm"]`, `.x:not([data-size]), .x[data-size="md"]` |
+| Fields | `fields { value: percentage = 0%; }` | `var(--progress-value, 0%)` where `value` is used |
 | let | `let scale: length[] = [4px, 8px];` | nothing; `scale[1]` is `8px` |
 | Function | `function rem(px: number): length => (px / 16) * 1rem;` | nothing; `rem(24)` is `1.5rem` |
 | Mixin | `mixin center(dir: "row" = "row") { … }` | nothing |
@@ -40,7 +41,7 @@ has_children: true
 
 ## Keywords
 
-`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `dark`, `type`, `variants`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`, `@container`, `@supports`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
+`tokens`, `class`, `extends`, `implements`, `interface`, `theme`, `default`, `dark`, `type`, `variants`, `fields`, `let`, `function`, `mixin`, `use`, `for`, `in`, `if`, `else`, `@media`, `@container`, `@supports`. Most of them also work as names of properties, tokens and members (`color: Theme.color;`). Loop variables and parameters can't be type names like `color` or `length`.
 
 ## Design rules
 

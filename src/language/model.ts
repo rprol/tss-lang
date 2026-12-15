@@ -6,7 +6,7 @@ import type { AstNode } from 'langium';
 import {
     type ClassMember, type Declaration, type ForLoop, type Interface, type MediaQuery, type Mixin, type StyleClass,
     type Stylesheet, type Theme, type NestedRule, type UseMixin, type VariantAxis, type VariantCase, type Variants,
-    isContainerRule, isDeclaration, isForLoop, isMediaRule, isNestedRule, isStyleClass, isSupportsRule, isTheme, isUseMixin, isVariants, type AtRule
+    isContainerRule, isDeclaration, isFields, isForLoop, isMediaRule, isNestedRule, isStyleClass, isSupportsRule, isTheme, isUseMixin, isVariants, type AtRule
 } from './generated/ast.js';
 import { GrammarUtils } from 'langium';
 import { type Env, EMPTY_ENV, EvalError, Evaluator, MAX_ITERATIONS } from './evaluate.js';
@@ -276,6 +276,10 @@ export class Model {
                 }
             } else if (isUseMixin(member)) {
                 this.useMixin(cls, member, ctx);
+            } else if (isFields(member)) {
+                if (ctx.mixins?.length) this.reportIn(ctx, member, 'Mixins can\'t declare fields: put them in the class.');
+                else if (ctx.nested) this.report(ctx.reportAt ?? member, 'Fields must be written directly in the class body.');
+                else if (cls.node.template) this.report(member, 'Generated classes can\'t have fields yet.');
             } else if (isVariants(member)) {
                 if (ctx.mixins?.length) {
                     this.reportIn(ctx, member, 'Mixins can\'t declare variants: put them in the class.');

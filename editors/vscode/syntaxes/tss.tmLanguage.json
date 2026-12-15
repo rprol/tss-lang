@@ -940,6 +940,9 @@
           "include": "#variants"
         },
         {
+          "include": "#fields"
+        },
+        {
           "include": "#use"
         },
         {
@@ -1166,6 +1169,59 @@
         },
         {
           "include": "#class-body"
+        }
+      ]
+    },
+    "fields": {
+      "name": "meta.fields.tss",
+      "begin": "\\b(fields)\\s*(\\{)",
+      "end": "\\}",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.fields.tss"
+        },
+        "2": {
+          "name": "punctuation.section.block.begin.tss"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.tss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "meta.field.tss",
+          "begin": "(-{0,2}[A-Za-z_][\\w-]*)\\s*(:)\\s*([A-Za-z_][\\w-]*)",
+          "end": ";|(?=\\})",
+          "beginCaptures": {
+            "1": {
+              "name": "variable.other.property.field.tss"
+            },
+            "2": {
+              "name": "punctuation.separator.type.tss"
+            },
+            "3": {
+              "name": "support.type.primitive.tss"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.terminator.tss"
+            }
+          },
+          "patterns": [
+            {
+              "name": "keyword.operator.assignment.tss",
+              "match": "="
+            },
+            {
+              "include": "#value"
+            }
+          ]
         }
       ]
     },

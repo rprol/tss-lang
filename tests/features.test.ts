@@ -237,6 +237,39 @@ describe('layout library', () => {
     });
 });
 
+describe('fields', () => {
+    const PROGRESS = `class Progress {
+  fields { value: percentage = 0%; speed: time; }
+  width: value;
+  transition: width speed;
+}
+`;
+
+    it('compiles fields to custom properties with their defaults as fallbacks', async () => {
+        const out = await css(PROGRESS + 'class Big extends Progress { height: 2rem; }');
+        expect(out).toContain('.progress {\n  width: var(--progress-value, 0%);\n  transition: width var(--progress-speed);\n}');
+        expect(out).toContain('.big {\n  width: var(--progress-value, 0%);');
+    });
+
+    it('types fields for style objects in the .d.ts', async () => {
+        const { dts } = await compile(PROGRESS);
+        expect(dts).toContain('export interface ProgressStyle {\n  "--progress-value"?: `${number}%`;\n  "--progress-speed"?: `${number}ms` | `${number}s`;\n}');
+    });
+
+    it('checks field types, defaults, duplicates and placement', async () => {
+        expect(messages(await compile(`class A {
+  fields { value: percentage = red; value: length; }
+  color: value;
+  &:hover { fields { x: length; } }
+}`))).toEqual([
+            'The default of field "value" must be a percentage, but "red" is not.',
+            'Duplicate field "value" in "A": it is already defined on line 2.',
+            'Type mismatch in "color": value is a percentage (a field of "A").',
+            'Fields must be written directly in the class body.'
+        ]);
+    });
+});
+
 describe('dark themes', () => {
     const PALETTE = 'interface P { bg: color; }\n';
 

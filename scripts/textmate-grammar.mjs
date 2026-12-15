@@ -377,7 +377,7 @@ export const grammar = {
       endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
       patterns: inc('class-member')
     },
-    'class-member': { patterns: inc('comments', 'variants', 'use', 'media', 'container', 'supports', 'nested-rule', 'declaration') },
+    'class-member': { patterns: inc('comments', 'variants', 'fields', 'use', 'media', 'container', 'supports', 'nested-rule', 'declaration') },
     declaration: {
       name: 'meta.property.tss',
       begin: '(' + PNAME + String.raw`)\s*(:)(?!:)`,
@@ -463,6 +463,28 @@ export const grammar = {
         },
         { name: 'punctuation.separator.comma.tss', match: ',' },
         { include: '#class-body' }
+      ]
+    },
+    fields: {
+      name: 'meta.fields.tss',
+      begin: String.raw`\b(fields)\s*(\{)`,
+      end: String.raw`\}`,
+      beginCaptures: { '1': { name: 'storage.type.fields.tss' }, '2': { name: 'punctuation.section.block.begin.tss' } },
+      endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
+      patterns: [
+        ...inc('comments'),
+        {
+          name: 'meta.field.tss',
+          begin: '(' + PNAME + String.raw`)\s*(:)\s*(` + NAME + ')',
+          end: String.raw`;|(?=\})`,
+          beginCaptures: {
+            '1': { name: 'variable.other.property.field.tss' },
+            '2': { name: 'punctuation.separator.type.tss' },
+            '3': { name: 'support.type.primitive.tss' }
+          },
+          endCaptures: { '0': { name: 'punctuation.terminator.tss' } },
+          patterns: [{ name: 'keyword.operator.assignment.tss', match: '=' }, ...inc('value')]
+        }
       ]
     },
     container: {

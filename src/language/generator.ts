@@ -1,7 +1,9 @@
 /**
  * AST → CSS and .d.ts.
  */
-import type { Interface, Stylesheet, Theme } from './generated/ast.js';
+import type { Interface, StyleClass, Stylesheet, Theme } from './generated/ast.js';
+import { isFields } from './generated/ast.js';
+import { fieldProperty, type FoundField } from './evaluate.js';
 import { isTypeAlias } from './generated/ast.js';
 import { composeSelectors, getModel, type Model, type ResolvedClass, type RuleEntry } from './model.js';
 import { customProperty, kebab } from './types.js';
@@ -87,6 +89,26 @@ function printRules(rules: RuleEntry[], depth: number, cls: ResolvedClass, model
 
 // ---------------------------------------------------------------- .d.ts
 
+/** TypeScript types for field values in a `style` object. */
+const FIELD_TS_TYPES: Record<string, string> = {
+    number: 'number | `${number}`',
+    percentage: '`${number}%`',
+    time: '`${number}ms` | `${number}s`'
+};
+
+/** The fields of a class and its parents, the class's own first. */
+function classFields(node: StyleClass): FoundField[] {
+    const found: FoundField[] = [];
+    const seen = new Set<StyleClass>();
+    for (let cls: StyleClass | undefined = node; cls && !seen.has(cls); cls = cls.parent?.ref) {
+        seen.add(cls);
+        for (const field of cls.members.filter(isFields).flatMap(f => f.fields)) {
+            if (field.name && !found.some(f => f.field.name === field.name)) found.push({ field, owner: cls });
+        }
+    }
+    return found;
+}
+
 const pascal = (name: string) => name.replace(/(^|[-_])([a-zA-Z0-9])/g, (_, __, c: string) => c.toUpperCase());
 const union = (values: string[]) => (values.length ? [...new Set(values)].map(v => JSON.stringify(v)).join(' | ') : 'never');
 
@@ -105,6 +127,12 @@ export function generateDts(root: Stylesheet, fileName = 'input.tss'): string {
         if (cls.axes.size === 0) continue;
         const fields = [...cls.axes.values()].map(axis => `  ${JSON.stringify(axis.attribute)}?: ${axis.typeText};`);
         out.push(`export interface ${pascal(cls.name)}Data {\n${fields.join('\n')}\n}`);
+    }
+    for (const cls of model.classes) {
+        const fields = classFields(cls.node);
+        if (!fields.length || cls.node.template) continue;
+        const lines = fields.map(({ field, owner }) => `  ${JSON.stringify(fieldProperty(owner, field))}?: ${FIELD_TS_TYPES[field.type] ?? 'string'};`);
+        out.push(`export interface ${pascal(cls.name)}Style {\n${lines.join('\n')}\n}`);
     }
     return out.join('\n\n') + '\n';
 }

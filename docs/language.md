@@ -14,6 +14,7 @@ TSS is CSS with types and a few building blocks on top. Everything a TSS file de
 | [Type checking](type-checking.md) | how values, names and tokens are checked, and token recommendations |
 | [Themes and contracts](themes-and-contracts.md) | interfaces, themes as custom properties, and classes that implement interfaces |
 | [Variants](variants.md) | exhaustive, typed variants selected with data attributes |
+| [Fields](fields.md) | typed values passed from markup as custom properties |
 | [States and queries](states-and-media.md) | nested rules, pseudo-classes and pseudo-elements, `@media`, `@container` and `@supports` |
 | [Programming](programming.md) | `let`, expressions, functions, mixins and loops |
 | [Layout library](layout-library.md) | built-in `stack`, `cluster`, `sidebar`, `autoGrid` and `masonry` mixins |

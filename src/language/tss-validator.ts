@@ -10,7 +10,7 @@ import {
     type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
     type TokenRef, type TssAstType, type Value, type ValuePart,
     type MediaFeature, type MediaQuery, type NestedRule,
-    isContainerRule, isSupportsRule, isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
+    isContainerRule, isFields, isSupportsRule, isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
 import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName, tokenType } from './evaluate.js';
@@ -47,6 +47,7 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     checkThemes(root, model, report);
     checkThemeReferences(root, model, report);
     for (const cls of model.classes) checkContracts(cls, model, report);
+    checkFields(root, model.evaluator, report);
     for (const node of AstUtils.streamAst(root)) {
         if (isDeclaration(node) && isStatic(node)) {
             if (!featureTested(node)) checkDeclaration(node, EMPTY_ENV, model.evaluator, report);
@@ -102,6 +103,26 @@ function checkMemberNames<T extends { name: string } & AstNode>(members: T[], wh
         const previous = seen.get(member.name);
         if (previous) report(member, `Duplicate ${what(member)}: it is already defined on line ${line(previous)}.`, 'error', 'name');
         else seen.set(member.name, member);
+    }
+}
+
+function checkFields(root: Stylesheet, evaluator: Evaluator, report: Report) {
+    for (const cls of root.elements.filter(isStyleClass)) {
+        const fields = cls.members.filter(isFields).flatMap(f => f.fields);
+        checkMemberNames(fields, f => `field "${f.name}" in "${cls.name}"`, report);
+        for (const field of fields) {
+            const type = field.type as PrimitiveType;
+            if (!field.default || !type || type === 'any') continue;
+            try {
+                const value = evaluator.value(field.default);
+                if (!matchesPrimitive(value, type)) {
+                    report(field.default, `The default of field "${field.name}" must be ${article(type)}, but "${render(value)}" is not.`, 'error');
+                }
+            } catch (e) {
+                if (!(e instanceof EvalError)) throw e;
+                if (!e.silent) report(e.node ?? field, e.message);
+            }
+        }
     }
 }
 
@@ -381,7 +402,7 @@ export function checkDeclaration(decl: Declaration, env: Env, evaluator: Evaluat
             return;
         }
         if (!hasCssVariable(sampleText) && !propertyAccepts(property, sampleText)) {
-            const culprits = typeCulprits(property, decl.value);
+            const culprits = typeCulprits(property, decl.value, evaluator);
             if (culprits.length) {
                 report(decl, `Type mismatch in "${property}": ${culprits.join(', ')}.`, 'error', 'value');
                 return;
@@ -397,8 +418,19 @@ export function checkDeclaration(decl: Declaration, env: Env, evaluator: Evaluat
     }
 }
 
-/** "Theme.primary is a color" for each token whose type doesn't fit the property. */
-function typeCulprits(property: string, value: Value): string[] {
+/** "Theme.primary is a color" for each token or field whose type doesn't fit the property. */
+function typeCulprits(property: string, value: Value, evaluator: Evaluator): string[] {
+    const fields = value.parts.filter(isIdent).flatMap(part => {
+        const found = evaluator.field(part.name, part);
+        const type = found?.field.type as PrimitiveType | undefined;
+        if (!found || !type || type === 'any') return [];
+        const sample = sampleOf(type);
+        return !sample || !propertyAccepts(property, render(sample)) ? [`${part.name} is ${article(type)} (a field of "${found.owner.name}")`] : [];
+    });
+    return [...tokenCulprits(property, value), ...fields];
+}
+
+function tokenCulprits(property: string, value: Value): string[] {
     const refs = refsIn(value).filter(r => r.ref.ref);
     const typed = refs.filter(r => symbolType(r) && symbolType(r) !== 'any');
     const culprits = typed.filter(r => {
