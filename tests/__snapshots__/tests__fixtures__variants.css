@@ -1,0 +1,48 @@
+.button {
+  padding: 4px 8px;
+}
+
+.button[data-size="sm"] {
+  padding: 2px 4px;
+}
+
+.button[data-size="lg"] {
+  padding: 8px 16px;
+}
+
+.button[data-size="lg"]:hover {
+  padding: 16px;
+}
+
+.button[data-shape="rounded"] {
+  border-radius: 4px;
+}
+
+.button[data-shape="pill"] {
+  border-radius: 999px;
+}
+
+/* extends Button */
+.icon-button {
+  padding: 4px 8px;
+}
+
+.icon-button[data-size="sm"] {
+  padding: 2px;
+}
+
+.icon-button[data-size="lg"] {
+  padding: 8px 16px;
+}
+
+.icon-button[data-size="lg"]:hover {
+  padding: 16px;
+}
+
+.icon-button[data-shape="rounded"] {
+  border-radius: 4px;
+}
+
+.icon-button[data-shape="pill"] {
+  border-radius: 999px;
+}

@@ -1,0 +1,20 @@
+tokens Space { sm: length = 4px; md: length = 8px; }
+tokens Radius { md: length = 6px; }
+
+interface Palette { bg: color; text: color; border: color; }
+theme Light implements Palette { bg = white; text = #111; border = #ddd; }
+default theme Dark implements Palette { bg: color = #000; text = #eee; border = #333; }
+
+interface Surface { background: Palette; padding: Space; border-radius: length; }
+
+class Card implements Surface {
+  background: Palette.bg;
+  padding: Space.md Space.sm;
+  border-radius: Radius.md;
+  color: Palette.text;
+  border: 1px solid Palette.border;
+}
+
+class Panel extends Card {
+  padding: Space.sm;
+}

@@ -1,0 +1,25 @@
+tokens Space { xs: length = 2px; sm: length = 4px; md: length = 8px; lg: length = 16px; }
+tokens Radius { sm: length = 4px; full: length = 999px; }
+
+type Size = "sm" | "md" | "lg";
+
+class Button {
+  padding: Space.sm Space.md;
+  variants {
+    size: Size = "md" {
+      sm { padding: Space.xs Space.sm; }
+      md { }
+      lg { padding: Space.md Space.lg; &:hover { padding: Space.lg; } }
+    }
+    shape: "rounded" | "pill" {
+      rounded { border-radius: Radius.sm; }
+      pill { border-radius: Radius.full; }
+    }
+  }
+}
+
+class IconButton extends Button {
+  variants {
+    size { sm { padding: Space.xs; } }
+  }
+}

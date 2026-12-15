@@ -1,0 +1,30 @@
+tokens Theme {
+  primary: color = #3b82f6;
+  space: length = 8px;
+  gutter: length = Theme.space * 3;
+  half: length = Theme.space * 0.5;
+  speed: time = 150ms;
+  ratio: number = 1.5;
+  wide: percentage = 80%;
+  family: string = "Inter";
+  shadow: any = 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+class Button {
+  padding: Theme.space Theme.space * 2;
+  color: Theme.primary;
+  font-family: Theme.family, system-ui, sans-serif;
+  line-height: Theme.ratio;
+  transition: color Theme.speed ease-out;
+  box-shadow: Theme.shadow;
+}
+
+class DangerButton extends Button {
+  color: Theme.primary;
+  width: calc(Theme.wide - Theme.gutter);
+  margin: 0 auto;
+}
+
+class Big extends DangerButton {
+  padding: Theme.gutter;
+}

@@ -1,0 +1,12 @@
+14:12 warning Hard-coded spacing "4px 8px" in padding. Use a token: Space.sm is 4px, Space.md is 8px.
+16:8 warning Hard-coded spacing "12px" in gap. Consider a length token.
+17:10 warning Hard-coded color "#111" in color. Use a token: Palette.text is #111.
+18:15 warning Hard-coded color "tomato" in background. Consider a color token.
+19:11 warning Hard-coded color "#ddd" in border. Consider a color token.
+20:18 warning Hard-coded radius "6px" in border-radius. Use a token: Radius.md is 6px.
+21:14 warning Hard-coded typography "14px" in font-size. Consider a length token.
+22:16 warning Hard-coded typography "Inter" in font-family. Use a token: Type.family is "Inter".
+23:16 warning Hard-coded typography "600" in font-weight. Consider a number token.
+24:15 warning Hard-coded motion "150ms" in transition. Use a token: Motion.fast is 150ms.
+25:12 warning Hard-coded depth "10" in z-index. Use a token: Depth.raised is 10.
+26:15 warning Hard-coded depth "0 1px 2px rgba(0, 0, 0, 0.2)" in box-shadow. Use a token: Depth.shadow is 0 1px 2px rgba(0, 0, 0, 0.2).

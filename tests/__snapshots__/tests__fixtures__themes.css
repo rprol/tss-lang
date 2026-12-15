@@ -1,0 +1,28 @@
+:root, [data-theme="dark"] {
+  --palette-bg: #000;
+  --palette-text: #eee;
+  --palette-border: #333;
+}
+
+[data-theme="light"] {
+  --palette-bg: white;
+  --palette-text: #111;
+  --palette-border: #ddd;
+}
+
+.card {
+  background: var(--palette-bg);
+  padding: 8px 4px;
+  border-radius: 6px;
+  color: var(--palette-text);
+  border: 1px solid var(--palette-border);
+}
+
+/* extends Card */
+.panel {
+  background: var(--palette-bg);
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--palette-text);
+  border: 1px solid var(--palette-border);
+}

@@ -1,0 +1,131 @@
+:root, [data-theme="light"] {
+  --palette-fg: #111;
+  --palette-accent: #3b82f6;
+}
+
+.link {
+  color: var(--palette-fg);
+}
+
+.link:hover, .link:focus-visible {
+  color: var(--palette-accent);
+}
+
+.link::after {
+  content: "→";
+  margin-left: 4px;
+}
+
+.link > .icon {
+  margin-right: 4px;
+}
+
+.link .label {
+  text-decoration: underline;
+}
+
+.link.active {
+  font-weight: bold;
+}
+
+.link:not([href]) {
+  cursor: default;
+}
+
+.link:nth-child(2n+1) {
+  color: var(--palette-accent);
+}
+
+@media (width >= 768px) {
+  .link {
+    padding: 8px;
+  }
+
+  .link:hover {
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .link {
+      cursor: pointer;
+    }
+  }
+}
+
+@media screen and (min-width: 1024px), print {
+  .link {
+    padding: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+}
+
+/* extends Link */
+.nav-link {
+  color: var(--palette-fg);
+}
+
+.nav-link:hover, .nav-link:focus-visible {
+  color: var(--palette-accent);
+}
+
+.nav-link::after {
+  content: "→";
+  margin-left: 4px;
+}
+
+.nav-link > .icon {
+  margin-right: 4px;
+}
+
+.nav-link .label {
+  text-decoration: underline;
+}
+
+.nav-link.active {
+  font-weight: bold;
+}
+
+.nav-link:not([href]) {
+  cursor: default;
+}
+
+.nav-link:nth-child(2n+1) {
+  color: var(--palette-accent);
+}
+
+.nav-link:hover {
+  color: var(--palette-fg);
+}
+
+@media (width >= 768px) {
+  .nav-link {
+    padding: 4px;
+  }
+
+  .nav-link:hover {
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .nav-link {
+      cursor: pointer;
+    }
+  }
+}
+
+@media screen and (min-width: 1024px), print {
+  .nav-link {
+    padding: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link {
+    transition: none;
+  }
+}

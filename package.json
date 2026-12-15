@@ -44,6 +44,8 @@
     "@types/node": "^22.20.8",
     "langium-cli": "~4.5.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
   }
 }

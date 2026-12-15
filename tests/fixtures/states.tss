@@ -1,0 +1,27 @@
+tokens Breakpoint { md: length = 768px; lg: length = 1024px; }
+tokens Space { sm: length = 4px; md: length = 8px; }
+interface Palette { fg: color; accent: color; }
+theme Light implements Palette { fg = #111; accent = #3b82f6; }
+
+class Link {
+  color: Palette.fg;
+  &:hover, &:focus-visible { color: Palette.accent; }
+  &::after { content: "→"; margin-left: Space.sm; }
+  & > .icon { margin-right: Space.sm; }
+  & .label { text-decoration: underline; }
+  &.active { font-weight: bold; }
+  &:not([href]) { cursor: default; }
+  &:nth-child(2n+1) { color: Palette.accent; }
+  @media (width >= Breakpoint.md) {
+    padding: Space.md;
+    &:hover { text-decoration: none; }
+    @media (hover: hover) { cursor: pointer; }
+  }
+  @media screen and (min-width: Breakpoint.lg), print { padding: Space.sm; }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+class NavLink extends Link {
+  &:hover { color: Palette.fg; }
+  @media (width >= Breakpoint.md) { padding: Space.sm; }
+}

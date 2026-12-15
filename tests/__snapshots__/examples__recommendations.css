@@ -1,0 +1,32 @@
+:root, [data-theme="light"] {
+  --palette-text: #111;
+  --palette-accent: #3b82f6;
+}
+
+.card {
+  padding: 4px 8px;
+  margin: 0 auto;
+  gap: 12px;
+  color: #111;
+  background: tomato;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: "Inter", system-ui;
+  font-weight: 600;
+  transition: color 150ms ease-out;
+  z-index: 10;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  width: 50%;
+  outline-color: currentColor;
+}
+
+.clean {
+  padding: 4px 8px;
+  color: var(--palette-text);
+  border-radius: 6px;
+  font-family: "Inter", system-ui, sans-serif;
+  transition: color 150ms ease-out;
+  z-index: 10;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
