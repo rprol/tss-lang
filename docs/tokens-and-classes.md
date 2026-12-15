@@ -7,7 +7,7 @@ nav_order: 3
 
 ## Tokens
 
-Tokens are named, typed design values, grouped under a name. Each one is written `name: type = value;`.
+Tokens are named, typed design values, grouped under a name. Each one is written `name: type = value;`, or `name = value;` when [the group has a type](#one-type-for-a-whole-group).
 
 <!-- check -->
 ```scss
@@ -46,6 +46,52 @@ Tokens are compile-time constants: a reference like `Theme.space` is replaced by
 | `time` | a duration | `150ms`, `0.2s` |
 | `string` | a quoted string | `"Inter"` |
 | `any` | anything (not checked) | `0 1px 2px black` |
+
+### One type for a whole group
+
+When every token in a group has the same type, write it once after the group name and leave it out of the members. A member can still give its own type, which overrides the group's:
+
+<!-- check -->
+```scss
+tokens Space: length {
+  sm = 4px;
+  md = 8px;
+  lg = Space.md * 2;
+}
+
+tokens Motion: time {
+  fast = 120ms;
+  slow = 300ms;
+  ease: string = "ease-out";
+}
+
+class Panel {
+  padding: Space.md Space.lg;
+  transition: opacity Motion.slow;
+}
+```
+
+```css
+.panel {
+  padding: 8px 16px;
+  transition: opacity 300ms;
+}
+```
+
+A token needs a type from one place or the other:
+
+<!-- check -->
+```scss
+tokens Space {
+  sm = 4px;
+}
+```
+
+```text
+2:3 error Token "Space.sm" needs a type: write "sm: length = …;", or give the whole group one: "tokens Space: length { … }".
+```
+
+### Checking
 
 A token's value is checked against its type. Tokens can use other tokens, but not themselves:
 

@@ -295,7 +295,7 @@ export class Evaluator {
             return text(`var(${customProperty(iface.name, target.name)})`, false, type === 'any' ? undefined : type);
         }
         if (options.samples) {
-            const sample = sampleOf(target.type as PrimitiveType);
+            const sample = sampleOf(tokenType(target));
             if (sample) return sample;
         }
         return this.token(target, node);
@@ -311,8 +311,9 @@ export class Evaluator {
         this.tokenStack.push(token);
         try {
             const value = this.value(token.value);
-            const typed = value.kind === 'text' && !value.type && token.type !== 'any'
-                ? { ...value, type: token.type as PrimitiveType }
+            const type = tokenType(token);
+            const typed = value.kind === 'text' && !value.type && type !== 'any'
+                ? { ...value, type }
                 : value;
             this.tokenCache.set(token, typed);
             return typed;
@@ -515,6 +516,11 @@ export class Evaluator {
             throw new EvalError(`"${name}" can't be part of a class name: it is ${value.kind === 'list' ? 'a list' : 'not text'}.`, node);
         });
     }
+}
+
+/** A token's type: its own, else its group's. Untyped tokens (an error) act as "any". */
+export function tokenType(token: TokenDef): PrimitiveType {
+    return (token.type ?? token.$container?.type ?? 'any') as PrimitiveType;
 }
 
 export function qualifiedName(token: TokenDef | ValueSymbol): string {

@@ -391,7 +391,7 @@
     },
     "tokens-block": {
       "name": "meta.tokens.tss",
-      "begin": "\\b(tokens)\\s+([A-Za-z_][\\w-]*)\\s*(\\{)",
+      "begin": "\\b(tokens)\\s+([A-Za-z_][\\w-]*)\\s*(?:(:)\\s*([A-Za-z_][\\w-]*)\\s*)?(\\{)",
       "end": "\\}",
       "beginCaptures": {
         "1": {
@@ -401,6 +401,12 @@
           "name": "entity.name.type.token-group.tss"
         },
         "3": {
+          "name": "punctuation.separator.type.tss"
+        },
+        "4": {
+          "name": "support.type.primitive.tss"
+        },
+        "5": {
           "name": "punctuation.section.block.begin.tss"
         }
       },
@@ -415,7 +421,7 @@
         },
         {
           "name": "meta.token.tss",
-          "begin": "(-{0,2}[A-Za-z_][\\w-]*)\\s*(:)\\s*([A-Za-z_][\\w-]*)\\s*(=)",
+          "begin": "(-{0,2}[A-Za-z_][\\w-]*)\\s*(?:(:)\\s*([A-Za-z_][\\w-]*)\\s*)?(=)",
           "end": ";|(?=\\})",
           "beginCaptures": {
             "1": {

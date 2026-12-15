@@ -45,6 +45,23 @@ class DangerButton extends Button { color: red; }`);
         expect(messages(await compile('tokens T { c: color = 12px; }'))).toEqual(['Token "T.c" is a color, but "12px" is not a color.']);
     });
 
+    it('gives a whole group one type, which members can override', async () => {
+        const src = `
+tokens Space: length { sm = 4px; lg = Space.sm * 4; }
+tokens Motion: time { fast = 120ms; ease: string = "ease-out"; }
+class A { padding: Space.sm Space.lg; transition: color Motion.fast; }`;
+        expect(allMessages(await compile(src))).toEqual([]);
+        expect(await css(src)).toContain('.a {\n  padding: 4px 16px;\n  transition: color 120ms;\n}');
+        expect(messages(await compile('tokens Space: length { sm = red; }'))).toEqual(['Token "Space.sm" is a length, but "red" is not a length.']);
+        expect(messages(await compile('tokens Space: length { sm = 4px; } class A { color: Space.sm; }'))).toEqual(['Type mismatch in "color": Space.sm is a length.']);
+    });
+
+    it('asks for a type when neither the token nor its group has one', async () => {
+        expect(messages(await compile('tokens Brand { main = #f00; }'))).toEqual([
+            'Token "Brand.main" needs a type: write "main: color = …;", or give the whole group one: "tokens Brand: color { … }".'
+        ]);
+    });
+
     it('reports cycles', async () => {
         expect(messages(await compile('tokens T { a: length = T.b; b: length = T.a; }'))).toEqual(['Token "T.a" refers to itself: T.a → T.b → T.a.']);
         expect(messages(await compile('class A extends B { color: red; } class B extends A { color: red; }')))
@@ -63,7 +80,7 @@ class DangerButton extends Button { color: red; }`);
 
     it('hints at the token syntax for the old order', async () => {
         const result = await compile('tokens T {\n  color primary = red;\n}');
-        expect(diag(result)).toEqual(['2:9 error Expected ":" but found "primary". Tokens are written "name: type = value", e.g. "primary: color = …;".']);
+        expect(diag(result)).toEqual(['2:9 error The type goes after the name: write "primary: color = …;".']);
     });
 
     it('keyword names work as property and token names', async () => {

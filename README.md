@@ -8,7 +8,7 @@
 TSS is a typed, object-oriented style language that compiles to plain CSS, the way TypeScript compiles to JavaScript. Tokens, themes, classes and variants have types; the compiler checks them, and they vanish from the output.
 
 ```scss
-tokens Space { sm: length = 4px; md: length = 8px; }
+tokens Space: length { sm = 4px; md = 8px; }
 
 interface Palette { bg: color; accent: color; }
 default theme Light implements Palette { bg = white; accent = #2563eb; }
@@ -84,7 +84,7 @@ Requires Node.js 22 (22.22.2+), 24 (24.15.0+) or 26+.
 
 ## Features
 
-- **Typed tokens** (`color`, `length`, `number`, `percentage`, `time`, `string`, `any`), checked against the CSS grammar of every property, by declared type and by value.
+- **Typed tokens** (`color`, `length`, `number`, `percentage`, `time`, `string`, `any`), typed one by one or per group, checked against the CSS grammar of every property, by declared type and by value.
 - **Classes** with `extends`, compiled to kebab-case selectors.
 - **Themes** as CSS custom properties, switched with `data-theme`.
 - **Contracts**: classes implement interfaces of required, typed properties.

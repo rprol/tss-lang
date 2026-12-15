@@ -1,7 +1,7 @@
 8:19 error Token "Theme.accent" is a color, but "12px" is not a color.
 9:18 error Token "Theme.loop" refers to itself: Theme.loop → Theme.loop.
 10:3 error Duplicate token "Theme.space": it is already defined on line 6.
-11:9 error Expected ":" but found "primary". Tokens are written "name: type = value", e.g. "primary: color = …;".
+11:9 error The type goes after the name: write "primary: color = …;".
 16:3 error Unknown CSS property "colour". Did you mean "color"?
 17:10 error Type mismatch in "width": Theme.primary is a color.
 18:11 error Invalid value "12pxx" for "margin".

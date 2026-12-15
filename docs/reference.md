@@ -10,6 +10,7 @@ nav_order: 10
 | Construct | Syntax | Output |
 |:--|:--|:--|
 | Token group | `tokens Space { md: length = 8px; }` | nothing; `Space.md` is replaced by `8px` |
+| Typed token group | `tokens Space: length { md = 8px; }` | the same; members may still write their own type |
 | Token types | `color length number percentage time string any` | checked against each property |
 | Interface | `interface Palette { bg: color; }` | nothing |
 | Theme | <code>default theme Light implements Palette { bg = white; }</code> | `:root, [data-theme="light"] { --palette-bg: white; }` |

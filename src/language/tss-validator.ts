@@ -13,9 +13,9 @@ import {
     isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaRule, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
-import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName } from './evaluate.js';
+import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName, tokenType } from './evaluate.js';
 import { BASE_KEY, findCycle, getModel, type Model, type Problem, type ResolvedClass, selectorTexts } from './model.js';
-import { article, cssMatchesType, didYouMean, matchesPrimitive, type PrimitiveType, render, sampleOf, typeOfValue } from './types.js';
+import { article, cssMatchesType, didYouMean, matchesPrimitive, PRIMITIVE_TYPES, type PrimitiveType, render, sampleOf, typeOfValue } from './types.js';
 import {
     DISCRETE_FEATURES, hasCssVariable, isKnownProperty, LEGACY_PSEUDO_ELEMENTS, MEDIA_TYPES, MEDIA_WORDS, mediaFeatureNames,
     propertyAccepts, propertyNames, PSEUDO_CLASSES, PSEUDO_ELEMENTS, pseudosIn, RANGE_FEATURES
@@ -147,9 +147,13 @@ function checkTokens(root: Stylesheet, evaluator: Evaluator, report: Report) {
 }
 
 function checkTokenValue(token: TokenDef, evaluator: Evaluator, report: Report) {
-    const type = token.type as PrimitiveType;
-    if (type === 'any' || !token.value) return;
     const name = qualifiedName(token);
+    if (!token.type && !token.$container.type) {
+        report(token, missingTypeMessage(token, evaluator), 'error', 'name');
+        return;
+    }
+    const type = tokenType(token);
+    if (type === 'any' || !token.value) return;
     try {
         const sample = evaluator.value(token.value, EMPTY_ENV, { samples: true });
         if (!matchesPrimitive(sample, type)) {
@@ -171,11 +175,25 @@ function checkTokenValue(token: TokenDef, evaluator: Evaluator, report: Report) 
     }
 }
 
+function missingTypeMessage(token: TokenDef, evaluator: Evaluator): string {
+    let guess: string | undefined;
+    try {
+        const value = token.value && evaluator.value(token.value);
+        const type = value && typeOfValue(value);
+        if (type && (PRIMITIVE_TYPES as readonly string[]).includes(type)) guess = type;
+    } catch (e) {
+        if (!(e instanceof EvalError)) throw e;
+    }
+    const type = guess ?? 'length';
+    const group = token.$container.name;
+    return `Token "${group}.${token.name}" needs a type: write "${token.name}: ${type} = …;", or give the whole group one: "tokens ${group}: ${type} { … }".`;
+}
+
 function symbolType(ref: TokenRef): PrimitiveType | undefined {
     const target = ref.ref.ref;
     if (!target) return undefined;
     if (isInterfaceMember(target)) return target.type?.primitive as PrimitiveType | undefined;
-    return target.type as PrimitiveType;
+    return tokenType(target);
 }
 
 // ---------------------------------------------------------------- interfaces and themes
@@ -423,7 +441,7 @@ export function friendlySyntaxErrors(diagnostics: Diagnostic[], source: string):
             : parsingMessage(typeof d.message === 'string' ? d.message : d.message.value);
         const legacy = PRIMITIVE.exec(lineText);
         if (legacy) {
-            message += ` Tokens are written "name: type = value", e.g. "${legacy[2]}: ${legacy[1]} = …;".`;
+            message = `The type goes after the name: write "${legacy[2]}: ${legacy[1]} = …;".`;
         }
         out.push({ ...d, message });
     }

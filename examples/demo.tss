@@ -5,35 +5,36 @@ fn rem(px: number): length => (px / 16) * 1rem;
 
 // ---------------------------------------------------------------- tokens
 
-tokens Space {
-  xs: length = 4px;
-  sm: length = 8px;
-  md: length = 16px;
-  lg: length = 24px;
-  xl: length = 48px;
+tokens Space: length {
+  xs = 4px;
+  sm = 8px;
+  md = 16px;
+  lg = 24px;
+  xl = 48px;
 }
 
-tokens Type {
+// Members can override the group's type.
+tokens Type: length {
   family: string = "Inter";
-  sm: length = rem(14);
-  base: length = rem(16);
-  lg: length = rem(20);
-  xl: length = rem(36);
+  sm = rem(14);
+  base = rem(16);
+  lg = rem(20);
+  xl = rem(36);
   bold: number = 600;
   leading: number = 1.5;
   tight: number = 1.2;
 }
 
-tokens Radius {
-  sm: length = 6px;
-  md: length = 12px;
-  full: length = 999px;
+tokens Radius: length {
+  sm = 6px;
+  md = 12px;
+  full = 999px;
 }
 
-tokens Motion { fast: time = 150ms; }
+tokens Motion: time { fast = 150ms; }
 tokens Depth { card: any = 0 1px 3px rgba(0, 0, 0, 0.12); }
-tokens Breakpoint { md: length = 720px; }
-tokens Layout { max: length = 960px; swatch: length = 56px; }
+tokens Breakpoint: length { md = 720px; }
+tokens Layout: length { max = 960px; swatch = 56px; }
 
 // ---------------------------------------------------------------- themes
 

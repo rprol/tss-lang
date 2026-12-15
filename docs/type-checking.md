@@ -94,7 +94,7 @@ tokens Theme {
 ```
 
 ```text
-2:9 error Expected ":" but found "primary". Tokens are written "name: type = value", e.g. "primary: color = …;".
+2:9 error The type goes after the name: write "primary: color = …;".
 ```
 
 ## Token recommendations

@@ -9,10 +9,10 @@ TopElement:
 // ---------------------------------------------------------------- tokens
 
 TokenGroup:
-    'tokens' name=IDENT '{' tokens+=TokenDef* '}';
+    'tokens' name=IDENT (':' type=PrimitiveType)? '{' tokens+=TokenDef* '}';
 
 TokenDef:
-    name=Name ':' type=PrimitiveType '=' value=Value ';';
+    name=Name (':' type=PrimitiveType)? '=' value=Value ';';
 
 PrimitiveType returns string:
     'color' | 'length' | 'number' | 'percentage' | 'time' | 'string' | 'any';

@@ -6,7 +6,7 @@ The first public release.
 
 ### Language
 
-- Typed token groups (`color`, `length`, `number`, `percentage`, `time`, `string`, `any`), with references between tokens and compile-time multiplication.
+- Typed tokens (`color`, `length`, `number`, `percentage`, `time`, `string`, `any`), typed one by one or once per group (`tokens Space: length { md = 8px; }`), with references between tokens and compile-time multiplication.
 - Classes compiled to kebab-case selectors, with `extends`.
 - Interfaces, themes as CSS custom properties switched with `data-theme`, and class contracts.
 - Exhaustive variants selected with data attributes, inherited case by case; `type` aliases.

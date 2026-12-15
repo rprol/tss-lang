@@ -2,7 +2,7 @@
 
 /* Tokens: name: type = value; types are color, length, number,
    percentage, time, string and any. */
-tokens Space { sm: length = 4px; md: length = Space.sm * 2; lg: length = 16px; }
+tokens Space: length { sm = 4px; md = Space.sm * 2; lg = 16px; }
 tokens Type { family: string = "Inter"; bold: number = 600; }
 tokens Motion { fast: time = 150ms; }
 tokens Breakpoint { md: length = 768px; }

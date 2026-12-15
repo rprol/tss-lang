@@ -1,22 +1,45 @@
 {
   "Token group": {
     "prefix": "tokens",
-    "body": ["tokens ${1:Theme} {", "\t${2:name}: ${3|color,length,number,percentage,time,string,any|} = ${4:value};", "}"],
+    "body": [
+      "tokens ${1:Theme} {",
+      "\t${2:name}: ${3|color,length,number,percentage,time,string,any|} = ${4:value};",
+      "}"
+    ],
     "description": "A group of typed design tokens"
+  },
+  "Typed token group": {
+    "prefix": "tokens:",
+    "body": [
+      "tokens ${1:Space}: ${2|length,color,number,percentage,time,string,any|} {",
+      "\t${3:name} = ${4:value};",
+      "}"
+    ],
+    "description": "A token group whose members share one type"
   },
   "Token": {
     "prefix": "tok",
-    "body": ["${1:name}: ${2|color,length,number,percentage,time,string,any|} = ${3:value};"],
+    "body": [
+      "${1:name}: ${2|color,length,number,percentage,time,string,any|} = ${3:value};"
+    ],
     "description": "A typed token: name: type = value;"
   },
   "Class": {
     "prefix": "class",
-    "body": ["class ${1:Name} {", "\t$0", "}"],
+    "body": [
+      "class ${1:Name} {",
+      "\t$0",
+      "}"
+    ],
     "description": "A class (compiles to a kebab-case selector)"
   },
   "Class extends": {
     "prefix": "classx",
-    "body": ["class ${1:Name} extends ${2:Parent} {", "\t$0", "}"],
+    "body": [
+      "class ${1:Name} extends ${2:Parent} {",
+      "\t$0",
+      "}"
+    ],
     "description": "A class that extends another class"
   }
 }
