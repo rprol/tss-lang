@@ -2,9 +2,28 @@
   "name": "tss-lang",
   "version": "0.4.0",
   "description": "TSS (Typed Style Sheets): a typed, object-oriented style language that compiles to plain CSS.",
-  "type": "module",
+  "keywords": [
+    "css",
+    "stylesheet",
+    "typed",
+    "design-tokens",
+    "themes",
+    "compiler",
+    "language-server",
+    "langium",
+    "tss"
+  ],
+  "homepage": "https://YOUR-GITHUB-USER.github.io/tss-lang/",
+  "bugs": {
+    "url": "https://github.com/YOUR-GITHUB-USER/tss-lang/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR-GITHUB-USER/tss-lang.git"
+  },
   "license": "MIT",
   "author": "YOUR NAME",
+  "type": "module",
   "main": "out/index.js",
   "types": "out/index.d.ts",
   "exports": {
@@ -29,7 +48,12 @@
     "build": "langium generate && tsc -b tsconfig.json",
     "test": "npm run build && vitest run",
     "test:update": "npm run build && vitest run -u",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "example": "npm run build && node out/cli/main.js examples/demo.tss --dts",
+    "docs:check": "npm run build && node scripts/docs-examples.mjs",
+    "docs:update": "npm run build && node scripts/docs-examples.mjs --write",
+    "prepublishOnly": "npm test",
+    "version": "cd editors/vscode && npm version --no-git-tag-version --allow-same-version \"$npm_package_version\" && git add package.json package-lock.json"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26"

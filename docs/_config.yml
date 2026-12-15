@@ -1,0 +1,33 @@
+title: TSS
+description: Typed Style Sheets — a typed, object-oriented style language that compiles to plain CSS.
+url: https://YOUR-GITHUB-USER.github.io
+baseurl: /tss-lang
+
+remote_theme: just-the-docs/just-the-docs@v0.10.0
+
+plugins:
+  - jekyll-remote-theme
+  - jekyll-relative-links
+  - jekyll-seo-tag
+
+relative_links:
+  enabled: true
+  collections: false
+
+search_enabled: true
+enable_copy_code_button: true
+heading_anchors: true
+
+aux_links:
+  "GitHub": "https://github.com/YOUR-GITHUB-USER/tss-lang"
+  "npm": "https://www.npmjs.com/package/tss-lang"
+aux_links_new_tab: true
+
+back_to_top: true
+back_to_top_text: "Back to top"
+
+footer_content: "TSS is MIT licensed. Every example on this site is compiled by the test suite."
+
+exclude:
+  - Gemfile
+  - Gemfile.lock

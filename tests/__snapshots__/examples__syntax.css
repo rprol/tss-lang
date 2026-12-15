@@ -1,16 +1,142 @@
-.button {
+:root, [data-theme="light"] {
+  --palette-bg: white;
+  --palette-text: #111;
+  --palette-accent: #3b82f6;
+}
+
+[data-theme="dark"] {
+  --palette-bg: #000;
+  --palette-text: #eee;
+  --palette-accent: #60a5fa;
+}
+
+.card {
+  background: var(--palette-bg);
   padding: 8px 16px;
-  color: #3b82f6;
+  color: var(--palette-text);
   font-family: "Inter", system-ui, sans-serif;
+  border-radius: 6px;
+}
+
+/* extends Card */
+.button {
+  background: var(--palette-bg);
+  padding: 4px 16px;
+  color: var(--palette-text);
+  font-family: "Inter", system-ui, sans-serif;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 8px 2px 4px;
   transition: color 150ms ease-out;
 }
 
-/* extends Button */
-.danger-button {
-  padding: 8px 16px;
-  color: #3b82f6;
-  font-family: "Inter", system-ui, sans-serif;
-  transition: color 150ms ease-out;
-  background-color: red;
-  width: calc(100% - 24px);
+.button:hover {
+  opacity: 0.9;
+}
+
+.button:hover, .button:focus-visible {
+  color: var(--palette-accent);
+}
+
+.button::after {
+  content: "";
+}
+
+.button > .icon {
+  margin-right: 4px;
+}
+
+.button .label {
+  text-decoration: underline;
+}
+
+.button.active {
+  font-weight: bold;
+}
+
+.button[data-size="sm"] {
+  padding: 4px;
+}
+
+.button[data-size="lg"] {
+  padding: 16px;
+}
+
+.button[data-shape="rounded"] {
+  border-radius: 6px;
+}
+
+.button[data-shape="pill"] {
+  border-radius: 999px;
+}
+
+@media (width >= 768px) {
+  .button {
+    padding: 16px;
+  }
+
+  .button:hover {
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .button {
+      cursor: pointer;
+    }
+  }
+}
+
+.p-sm {
+  padding: 4px;
+}
+
+.p-md {
+  padding: 8px;
+}
+
+.p-lg {
+  padding: 16px;
+}
+
+.gap-0 {
+  gap: 4px;
+}
+
+.gap-1 {
+  gap: 8px;
+}
+
+.gap-2 {
+  gap: 16px;
+}
+
+.order-1 {
+  order: 1;
+}
+
+.order-2 {
+  order: 2;
+}
+
+.order-3 {
+  order: 3;
+}
+
+.cell-0-0 {
+  order: 0;
+}
+
+.cell-0-1 {
+  order: 1;
+}
+
+.cell-1-0 {
+  order: 2;
+}
+
+.cell-1-1 {
+  order: 3;
 }

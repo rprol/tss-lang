@@ -5,8 +5,6 @@
 13:1 error Only one theme can be the default for "Palette", but "Light" is already the default.
 19:7 error Class "Card" does not implement "Surface": missing border-radius.
 20:15 error background must use tokens from "Palette", not "#fff".
-20:15 warning Hard-coded color "#fff" in background. Consider a color token.
-21:12 warning Hard-coded spacing "3px" in padding. Consider a length token.
 21:12 error padding must use tokens from "Space", not "3px".
 22:10 warning Brand.logo is used, but no theme implements "Brand", so it has no value.
 23:11 error "Surface.padding" is a rule for classes, not a value.

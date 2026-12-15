@@ -1,0 +1,68 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Audit the production dependencies
+        run: npm audit --omit=dev
+
+  newest-dependencies:
+    # Users get the newest versions the ranges in package.json allow, not the lockfile.
+    name: Newest allowed dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: rm package-lock.json
+      - run: npm install
+      - run: npm test
+
+  extension:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            editors/vscode/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: editors/vscode
+      - run: npm run check
+        working-directory: editors/vscode
+      - run: npm run package
+        working-directory: editors/vscode
+      - run: npm run smoke
+        working-directory: editors/vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tss-language.vsix
+          path: editors/vscode/tss-language.vsix

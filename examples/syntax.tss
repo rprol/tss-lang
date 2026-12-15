@@ -1,21 +1,74 @@
-// A tour of the TSS syntax.
+// A tour of the TSS syntax. Compiles without errors or warnings.
 
-tokens Theme {
-  primary: color = #3b82f6;
-  space: length = 8px;
-  gutter: length = Theme.space * 3;
-  speed: time = 150ms;
-  font: string = "Inter";
+/* Tokens: name: type = value; types are color, length, number,
+   percentage, time, string and any. */
+tokens Space { sm: length = 4px; md: length = Space.sm * 2; lg: length = 16px; }
+tokens Type { family: string = "Inter"; bold: number = 600; }
+tokens Motion { fast: time = 150ms; }
+tokens Breakpoint { md: length = 768px; }
+tokens Radius { md: length = 6px; pill: length = 999px; }
+
+// Interfaces, themes and contracts
+interface Palette { bg: color; text: color; accent: color; }
+default theme Light implements Palette { bg = white; text = #111; accent = #3b82f6; }
+theme Dark implements Palette { bg: color = #000; text = #eee; accent = #60a5fa; }
+interface Surface { background: Palette; padding: Space; }
+
+// Types for variants and parameters
+type Size = "sm" | "md" | "lg";
+
+// Programming: let, fn, mixin
+let scale: length[] = [4px, 8px, 16px];
+let fonts = [Type.family, system-ui, sans-serif];
+fn rem(px: number): length => (px / 16) * 1rem;
+fn pick(n: number, fallback: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { fallback };
+mixin center(direction: "row" | "column" = "row") {
+  display: flex;
+  flex-direction: direction;
+  &:hover { opacity: 0.9; }
 }
 
-class Button {
-  padding: Theme.space Theme.space * 2;
-  color: Theme.primary;
-  font-family: Theme.font, system-ui, sans-serif;
-  transition: color Theme.speed ease-out;
+// Classes: inheritance, contracts, states, nesting, media and variants
+class Card implements Surface {
+  background: Palette.bg;
+  padding: Space.md Space.lg;
+  color: Palette.text;
+  font-family: fonts;
+  border-radius: Radius.md;
 }
 
-class DangerButton extends Button {
-  background-color: red;
-  width: calc(100% - Theme.gutter);
+class Button extends Card {
+  use center("column");
+  padding: (Space.md / 2) scale[2];
+  font-size: rem(18);
+  font-weight: Type.bold;
+  margin: pick(3) pick(1) pick(0);
+  transition: color Motion.fast ease-out;
+  &:hover, &:focus-visible { color: Palette.accent; }
+  &::after { content: ""; }
+  & > .icon { margin-right: Space.sm; }
+  & .label { text-decoration: underline; }
+  &.active { font-weight: bold; }
+  @media (width >= Breakpoint.md) {
+    padding: Space.lg;
+    &:hover { text-decoration: none; }
+    @media (hover: hover) { cursor: pointer; }
+  }
+  variants {
+    size: Size = "md" {
+      sm { padding: Space.sm; }
+      md { }
+      lg { padding: Space.lg; }
+    }
+    shape: "rounded" | "pill" {
+      rounded { border-radius: Radius.md; }
+      pill { border-radius: Radius.pill; }
+    }
+  }
 }
+
+// Loops generate classes: token groups, lists and ranges
+for (name, size) in Space { class `p-${name}` { padding: size; } }
+for (i, x) in scale { class `gap-${i}` { gap: x; } }
+for i in 1..=3 { class `order-${i}` { order: i; } }
+for i in 0..2 { for j in 0..2 { class `cell-${i}-${j}` { order: (i * 2 + j); } } }

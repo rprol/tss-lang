@@ -1,0 +1,265 @@
+// TSS demo: the page in index.html is styled only by this file.
+// Compile it with `npm run example` (writes demo.css and demo.tss.d.ts).
+
+fn rem(px: number): length => (px / 16) * 1rem;
+
+// ---------------------------------------------------------------- tokens
+
+tokens Space {
+  xs: length = 4px;
+  sm: length = 8px;
+  md: length = 16px;
+  lg: length = 24px;
+  xl: length = 48px;
+}
+
+tokens Type {
+  family: string = "Inter";
+  sm: length = rem(14);
+  base: length = rem(16);
+  lg: length = rem(20);
+  xl: length = rem(36);
+  bold: number = 600;
+  leading: number = 1.5;
+  tight: number = 1.2;
+}
+
+tokens Radius {
+  sm: length = 6px;
+  md: length = 12px;
+  full: length = 999px;
+}
+
+tokens Motion { fast: time = 150ms; }
+tokens Depth { card: any = 0 1px 3px rgba(0, 0, 0, 0.12); }
+tokens Breakpoint { md: length = 720px; }
+tokens Layout { max: length = 960px; swatch: length = 56px; }
+
+// ---------------------------------------------------------------- themes
+
+interface Palette {
+  bg: color;
+  surface: color;
+  text: color;
+  muted: color;
+  border: color;
+  accent: color;
+  onAccent: color;
+  danger: color;
+  success: color;
+  warning: color;
+  focus: color;
+}
+
+default theme Light implements Palette {
+  bg = #f8fafc;
+  surface = white;
+  text = #0f172a;
+  muted = #64748b;
+  border = #e2e8f0;
+  accent = #2563eb;
+  onAccent = white;
+  danger = #dc2626;
+  success = #16a34a;
+  warning = #d97706;
+  focus = #93c5fd;
+}
+
+theme Dark implements Palette {
+  bg = #0b1120;
+  surface = #111827;
+  text = #e2e8f0;
+  muted = #94a3b8;
+  border = #1f2937;
+  accent = #60a5fa;
+  onAccent = #0b1120;
+  danger = #f87171;
+  success = #4ade80;
+  warning = #fbbf24;
+  focus = #1d4ed8;
+}
+
+// ---------------------------------------------------------------- contracts and mixins
+
+interface Surface {
+  background: Palette;
+  color: Palette;
+  padding: Space;
+  border-radius: length;
+}
+
+mixin focusRing {
+  &:focus-visible {
+    outline: 2px solid Palette.focus;
+    outline-offset: 2px;
+  }
+}
+
+// ---------------------------------------------------------------- layout
+
+class Page {
+  margin: 0;
+  background: Palette.bg;
+  color: Palette.text;
+  font-family: Type.family, system-ui, sans-serif;
+  font-size: Type.base;
+  line-height: Type.leading;
+}
+
+class Container {
+  max-width: Layout.max;
+  margin: 0 auto;
+  padding: Space.lg Space.md;
+  @media (width >= Breakpoint.md) {
+    padding: Space.xl Space.lg;
+  }
+}
+
+class Header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: Space.md;
+}
+
+class Title {
+  margin: 0;
+  font-size: Type.xl;
+  line-height: Type.tight;
+}
+
+class Muted {
+  margin: Space.sm 0 0;
+  color: Palette.muted;
+}
+
+class Grid {
+  display: grid;
+  gap: Space.md;
+  margin-top: Space.lg;
+  @media (width >= Breakpoint.md) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+class Stack {
+  display: grid;
+  gap: Space.sm;
+}
+
+class Row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: Space.sm;
+}
+
+class Card implements Surface {
+  background: Palette.surface;
+  color: Palette.text;
+  padding: Space.lg;
+  border-radius: Radius.md;
+  border: 1px solid Palette.border;
+  box-shadow: Depth.card;
+}
+
+class CardTitle {
+  margin: 0 0 Space.sm;
+  font-size: Type.lg;
+}
+
+// ---------------------------------------------------------------- buttons
+
+type Size = "sm" | "md" | "lg";
+
+class Button {
+  display: inline-flex;
+  align-items: center;
+  gap: Space.xs;
+  padding: Space.sm Space.md;
+  border: 1px solid transparent;
+  border-radius: Radius.sm;
+  background: Palette.accent;
+  color: Palette.onAccent;
+  font: inherit;
+  font-weight: Type.bold;
+  cursor: pointer;
+  transition: filter Motion.fast ease-out, background-color Motion.fast ease-out;
+  use focusRing;
+  &:hover { filter: brightness(1.1); }
+  &:active { transform: translateY(1px); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  variants {
+    size: Size = "md" {
+      sm { padding: Space.xs Space.sm; font-size: Type.sm; }
+      md { }
+      lg { padding: Space.md Space.lg; font-size: Type.lg; }
+    }
+  }
+}
+
+class DangerButton extends Button {
+  background: Palette.danger;
+}
+
+class GhostButton extends Button {
+  background: transparent;
+  color: Palette.text;
+  border-color: Palette.border;
+  &:hover { filter: none; background: Palette.bg; }
+}
+
+class ThemeToggle extends GhostButton {
+  font-size: Type.sm;
+}
+
+// ---------------------------------------------------------------- badges and links
+
+type Tone = "neutral" | "success" | "warning" | "danger";
+
+class Badge {
+  display: inline-block;
+  padding: Space.xs Space.sm;
+  border-radius: Radius.full;
+  font-size: Type.sm;
+  font-weight: Type.bold;
+  background: Palette.border;
+  color: Palette.text;
+  variants {
+    tone: Tone = "neutral" {
+      neutral { }
+      success { background: Palette.success; color: Palette.onAccent; }
+      warning { background: Palette.warning; color: Palette.onAccent; }
+      danger { background: Palette.danger; color: Palette.onAccent; }
+    }
+  }
+}
+
+class More {
+  color: Palette.accent;
+  font-weight: Type.bold;
+  text-decoration: none;
+  use focusRing;
+  &::after {
+    content: "→";
+    display: inline-block;
+    margin-left: Space.xs;
+    transition: transform Motion.fast ease-out;
+  }
+  &:hover::after { transform: translateX(Space.xs); }
+}
+
+// ---------------------------------------------------------------- swatches
+
+class Swatch {
+  width: Layout.swatch;
+  height: Layout.swatch;
+  border-radius: Radius.md;
+  border: 1px solid Palette.border;
+}
+
+for (name, shade) in Palette {
+  class `swatch-${name}` extends Swatch {
+    background: shade;
+  }
+}

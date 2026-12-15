@@ -65,7 +65,12 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
         else checkMediaQuery(exp.node, exp.env, model.evaluator, redirect);
     }
     problems.push(...model.problems);
-    lintStylesheet(root, model, report, isBoundPart(model));
+    // Token recommendations, except on declarations that already have an error.
+    const withErrors = new Set(problems.filter(p => p.severity === 'error')
+        .map(p => (isDeclaration(p.node) ? p.node : AstUtils.getContainerOfType(p.node, isDeclaration))));
+    lintStylesheet(root, model, (node, message, severity, property) => {
+        if (!withErrors.has(node as never)) report(node, message, severity, property);
+    }, isBoundPart(model));
     flushProblems(problems, p => accept(p.severity, p.message, p.property ? { node: p.node, property: p.property as never } : { node: p.node }));
 }
 
