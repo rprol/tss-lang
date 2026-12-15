@@ -71,3 +71,120 @@ class DangerButton extends Button { color: red; }`);
         expect(out).toContain('color: red;');
     });
 });
+
+const PALETTE = `
+interface Palette { bg: color; text: color; }
+default theme Light implements Palette { bg = white; text = #111; }
+theme Dark implements Palette { bg: color = #000; text = #eee; }
+`;
+
+describe('themes', () => {
+    it('compiles themes to custom properties', async () => {
+        const out = await css(PALETTE + 'class A { color: Palette.text; }');
+        expect(out).toContain(':root, [data-theme="light"] {\n  --palette-bg: white;\n  --palette-text: #111;\n}');
+        expect(out).toContain('[data-theme="dark"] {\n  --palette-bg: #000;');
+        expect(out).toContain('color: var(--palette-text);');
+    });
+
+    it('uses the first theme as default when none is marked', async () => {
+        const out = await css('interface P { c: color; } theme A implements P { c = red; } theme B implements P { c = blue; }');
+        expect(out).toContain(':root, [data-theme="a"] {');
+        expect(out).toContain('[data-theme="b"] {');
+    });
+
+    it('reports missing, unknown and mistyped theme members', async () => {
+        expect(messages(await compile('interface P { a: color; b: color; } theme T implements P { a = red; }')))
+            .toEqual(['Theme "T" does not implement "P": missing b (color).']);
+        expect(messages(await compile('interface P { bg: color; } theme T implements P { bg = red; bgg = red; }')))
+            .toEqual(['"P" has no member "bgg", so theme "T" can\'t set it. Did you mean "bg"?']);
+        expect(messages(await compile('interface P { bg: color; } theme T implements P { bg = 4px; }')))
+            .toEqual(['Theme "T" sets bg to "4px", but P.bg is a color.']);
+        expect(messages(await compile('interface P { bg: color; } theme T implements P { bg: length = red; }')))
+            .toEqual(['bg is declared as length here, but P.bg is a color.']);
+    });
+
+    it('type-checks theme members used in values', async () => {
+        expect(messages(await compile(PALETTE + 'class A { width: Palette.bg; }'))).toEqual(['Type mismatch in "width": Palette.bg is a color.']);
+    });
+
+    it('warns when no theme implements a used interface', async () => {
+        const result = await compile('interface P { c: color; } class A { color: P.c; }');
+        expect(diag(result)).toEqual(['1:44 warning P.c is used, but no theme implements "P", so it has no value.']);
+        expect(result.css).toContain('color: var(--p-c);');
+    });
+});
+
+describe('contracts', () => {
+    const SURFACE = PALETTE + `
+tokens Space { sm: length = 4px; md: length = 8px; }
+interface Surface { background: Palette; padding: Space; border-radius: length; }
+`;
+    it('accepts a class that follows the contract, including inherited declarations', async () => {
+        const out = await css(SURFACE + `
+class Base { border-radius: 4px; }
+class Card extends Base implements Surface { background: Palette.bg; padding: Space.md Space.sm; }`);
+        expect(out).toContain('.card {');
+    });
+
+    it('reports missing members and wrong values', async () => {
+        expect(messages(await compile(SURFACE + 'class C implements Surface { background: Palette.bg; padding: Space.md; }')))
+            .toEqual(['Class "C" does not implement "Surface": missing border-radius.']);
+        expect(messages(await compile(SURFACE + 'class C implements Surface { background: #fff; padding: Space.md; border-radius: 2px; }')))
+            .toEqual(['background must use tokens from "Palette", not "#fff".']);
+        expect(messages(await compile(SURFACE + 'class C implements Surface { background: Palette.bg; padding: Space.md; border-radius: 50%; }')))
+            .toEqual(['border-radius in "C" must be a length (contract "Surface"), but "50%" is not.']);
+    });
+
+    it('allows keywords next to group tokens', async () => {
+        const out = await css(PALETTE + 'interface Bordered { border: Palette; } class C implements Bordered { border: solid Palette.text; }');
+        expect(out).toContain('border: solid var(--palette-text);');
+    });
+
+    it('rejects contract members as values', async () => {
+        expect(messages(await compile(SURFACE + 'class C { margin: Surface.padding; }'))).toEqual(['"Surface.padding" is a rule for classes, not a value.']);
+    });
+});
+
+describe('variants', () => {
+    const BUTTON = `
+type Size = "sm" | "md" | "lg";
+class Button {
+  padding: 4px;
+  variants {
+    size: Size = "md" { sm { padding: 2px; } md { padding: 4px; } lg { padding: 8px; } }
+    shape: "rounded" | "pill" { rounded { border-radius: 4px; } pill { border-radius: 999px; } }
+  }
+}`;
+    it('selects with data attributes; the default also matches no attribute', async () => {
+        const out = await css(BUTTON);
+        expect(out).toContain('.button[data-size="sm"] {\n  padding: 2px;\n}');
+        expect(out).toContain('.button:not([data-size]), .button[data-size="md"] {\n  padding: 4px;\n}');
+        expect(out).toContain('.button[data-shape="pill"] {');
+    });
+
+    it('lets subclasses inherit variants and override single cases', async () => {
+        const out = await css(BUTTON + '\nclass Big extends Button { variants { size { lg { padding: 16px; } } } }');
+        expect(out).toContain('.big[data-size="lg"] {\n  padding: 16px;\n}');
+        expect(out).toContain('.big[data-size="sm"] {\n  padding: 2px;\n}');
+    });
+
+    it('requires a case for every option', async () => {
+        expect(messages(await compile('class B { variants { s: "a" | "b" { a { } } } }')))
+            .toEqual(['Variant "s" needs a case for every option: missing "b". Add "b { }".']);
+    });
+
+    it('reports unknown cases and invalid defaults', async () => {
+        expect(messages(await compile('class B { variants { s: "small" | "large" = "large" { small { } large { } larg { } } } }')))
+            .toEqual(['Variant "s" has no option "larg". Did you mean "large"?']);
+        expect(messages(await compile('class B { variants { s: "a" | "b" = "c" { a { } b { } } } }')))
+            .toEqual(['Default "c" is not an option of variant "s".']);
+    });
+
+    it('writes .d.ts types', async () => {
+        const result = await compile(BUTTON + PALETTE);
+        expect(result.dts).toContain('export type Size = "sm" | "md" | "lg";');
+        expect(result.dts).toContain('export type ClassName = "button";');
+        expect(result.dts).toContain('export type PaletteTheme = "light" | "dark";');
+        expect(result.dts).toContain('export interface ButtonData {\n  "data-size"?: Size;\n  "data-shape"?: "rounded" | "pill";\n}');
+    });
+});

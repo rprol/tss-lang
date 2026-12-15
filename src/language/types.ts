@@ -145,6 +145,20 @@ export function article(word: string): string {
 
 // ---------------------------------------------------------------- names
 
+/** DangerButton → danger-button, HTTPError → http-error, p-sm stays p-sm. */
+export function kebab(name: string): string {
+    return name
+        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+        .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+        .replace(/_/g, '-')
+        .toLowerCase();
+}
+
+/** The CSS custom property of a theme member: Palette.bg → --palette-bg. */
+export function customProperty(group: string, member: string): string {
+    return `--${kebab(group)}-${kebab(member)}`;
+}
+
 export function levenshtein(a: string, b: string): number {
     if (a === b) return 0;
     const prev = new Array<number>(b.length + 1);
@@ -169,7 +183,7 @@ export function closest(name: string, candidates: Iterable<string>): string | un
     for (const candidate of candidates) {
         if (candidate === name) continue;
         const d = levenshtein(name.toLowerCase(), candidate.toLowerCase());
-        if (d < bestDistance && d <= max) {
+        if (d < bestDistance && d <= max && d < name.length) {
             best = candidate;
             bestDistance = d;
         }

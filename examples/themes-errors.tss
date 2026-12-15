@@ -1,0 +1,46 @@
+// Milestone 2 mistakes: interfaces, themes, contracts and variants.
+
+tokens Space { sm: length = 4px; md: length = 8px; }
+
+interface Palette { bg: color; text: color; accent: color; }
+
+default theme Light implements Palette { bg = white; text = #111; accent = blue; }
+theme Dark implements Palette {        // error: missing accent
+  bg: length = #000;                    // error: explicit type does not match
+  text = 12px;                          // error: not a color
+  bgg = red;                            // error: unknown member
+}
+default theme Sepia implements Palette { bg = beige; text = brown; accent = red; }  // error: second default
+
+interface Brand { logo: color; }        // used, but no theme implements it
+
+interface Surface { background: Palette; padding: Space; border-radius: length; }
+
+class Card implements Surface {         // error: missing border-radius
+  background: #fff;                     // error: must use Palette tokens
+  padding: Space.md 3px;                // error: must use Space tokens
+  color: Brand.logo;                    // warning: no theme implements Brand
+  margin: Surface.padding;              // error: a contract member is not a value
+}
+
+class Panel implements Surface {
+  background: Palette.bg;
+  padding: Space.sm;
+  border-radius: 50%;                   // error: not a length
+}
+
+type Size = "sm" | "md" | "lg" | "sm";  // error: duplicate option
+
+class Button {
+  variants {
+    size: Size = "xl" {                 // error: invalid default
+      sm { padding: Space.sm; }
+      md { }
+      lgg { padding: Space.md; }        // error: unknown case (and lg is missing)
+    }
+    shape: "rounded" | "pill" {         // error: not exhaustive
+      rounded { border-radius: 4px; }
+    }
+    tone { }                            // error: needs a type
+  }
+}

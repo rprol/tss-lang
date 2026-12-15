@@ -7,12 +7,13 @@ import {
 } from 'langium';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import {
-    type Declaration, type Stylesheet, type TokenDef, type TssAstType, type Value,
-    isStyleClass, isTokenGroup, isTokenRef, type TokenRef
+    type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
+    type TokenRef, type TssAstType, type Value,
+    isIdent, isInterface, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
 import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName } from './evaluate.js';
-import { getModel, type Problem } from './model.js';
+import { BASE_KEY, getModel, type Model, type Problem, type ResolvedClass } from './model.js';
 import { article, didYouMean, matchesPrimitive, type PrimitiveType, render, sampleOf } from './types.js';
 import { hasCssVariable, isKnownProperty, propertyAccepts, propertyNames } from './css-knowledge.js';
 
@@ -33,6 +34,10 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     checkNames(root, report);
     checkTokens(root, model.evaluator, report);
     checkInheritance(root, report);
+    checkInterfaces(root, model, report);
+    checkThemes(root, model, report);
+    checkThemeReferences(root, model, report);
+    for (const cls of model.classes) checkContracts(cls, model, report);
     for (const cls of model.classes) {
         for (const rule of cls.rules.values()) {
             for (const entry of rule.decls.values()) {
@@ -54,7 +59,20 @@ function line(node: AstNode): number {
 function kindOf(node: AstNode): string {
     if (isTokenGroup(node)) return 'token group';
     if (isStyleClass(node)) return 'class';
+    if (isInterface(node)) return 'interface';
+    if (isTheme(node)) return 'theme';
+    if (isTypeAlias(node)) return 'type';
     return 'definition';
+}
+
+function checkMemberNames<T extends { name: string } & AstNode>(members: T[], what: (m: T) => string, report: Report) {
+    const seen = new Map<string, T>();
+    for (const member of members) {
+        if (!member.name) continue;
+        const previous = seen.get(member.name);
+        if (previous) report(member, `Duplicate ${what(member)}: it is already defined on line ${line(previous)}.`, 'error', 'name');
+        else seen.set(member.name, member);
+    }
 }
 
 function checkNames(root: Stylesheet, report: Report) {
@@ -68,15 +86,14 @@ function checkNames(root: Stylesheet, report: Report) {
         } else {
             seen.set(name, element);
         }
-        if (isTokenGroup(element)) {
-            const members = new Map<string, TokenDef>();
-            for (const token of element.tokens) {
-                const previous = members.get(token.name);
-                if (previous) {
-                    report(token, `Duplicate token "${element.name}.${token.name}": it is already defined on line ${line(previous)}.`, 'error', 'name');
-                } else {
-                    members.set(token.name, token);
-                }
+        if (isTokenGroup(element)) checkMemberNames(element.tokens, t => `token "${element.name}.${t.name}"`, report);
+        if (isInterface(element)) checkMemberNames(element.members, m => `member "${element.name}.${m.name}"`, report);
+        if (isTheme(element)) checkMemberNames(element.members, m => `member "${m.name}" in theme "${element.name}"`, report);
+        if (isTypeAlias(element)) {
+            const seen = new Set<string>();
+            for (const option of element.options) {
+                if (seen.has(option)) report(element, `Duplicate option ${option} in type "${element.name}".`, 'error', 'options');
+                seen.add(option);
             }
         }
     }
@@ -151,7 +168,142 @@ function checkTokenValue(token: TokenDef, evaluator: Evaluator, report: Report) 
 
 function symbolType(ref: TokenRef): PrimitiveType | undefined {
     const target = ref.ref.ref;
-    return target ? (target.type as PrimitiveType) : undefined;
+    if (!target) return undefined;
+    if (isInterfaceMember(target)) return target.type?.primitive as PrimitiveType | undefined;
+    return target.type as PrimitiveType;
+}
+
+// ---------------------------------------------------------------- interfaces and themes
+
+const memberTypeText = (m: InterfaceMember) => m.type?.primitive ?? m.type?.group?.$refText ?? '?';
+
+function checkInterfaces(root: Stylesheet, model: Model, report: Report) {
+    for (const iface of root.elements.filter(isInterface)) {
+        if (!model.contracts.has(iface)) continue;
+        for (const member of iface.members) {
+            if (member.name && !isKnownProperty(member.name)) {
+                report(member, `Unknown CSS property "${member.name}" in contract "${iface.name}".${didYouMean(member.name, propertyNames())}`, 'error', 'name');
+            }
+        }
+    }
+}
+
+function checkThemes(root: Stylesheet, model: Model, report: Report) {
+    for (const [iface, themes] of model.themes) {
+        const defaults = themes.filter(t => t.default);
+        for (const extra of defaults.slice(1)) {
+            report(extra, `Only one theme can be the default for "${iface.name}", but "${defaults[0].name}" is already the default.`, 'error', 'default');
+        }
+        for (const theme of themes) checkTheme(theme, iface, model, report);
+    }
+}
+
+function checkTheme(theme: Theme, iface: Interface, model: Model, report: Report) {
+    const contractMembers = iface.members.filter(m => m.type?.group);
+    if (contractMembers.length) {
+        report(theme, `Theme "${theme.name}" can't implement "${iface.name}": ${contractMembers.map(m => m.name).join(', ')} ${contractMembers.length === 1 ? 'is a rule' : 'are rules'} for classes, not a value.`, 'error', 'interface');
+        return;
+    }
+    const names = iface.members.map(m => m.name);
+    const missing = iface.members.filter(m => !theme.members.some(tm => tm.name === m.name));
+    if (missing.length) {
+        report(theme, `Theme "${theme.name}" does not implement "${iface.name}": missing ${missing.map(m => `${m.name} (${memberTypeText(m)})`).join(', ')}.`, 'error', 'name');
+    }
+    for (const member of theme.members) {
+        if (!member.name) continue;
+        const target = iface.members.find(m => m.name === member.name);
+        if (!target) {
+            report(member, `"${iface.name}" has no member "${member.name}", so theme "${theme.name}" can't set it.${didYouMean(member.name, names)}`, 'error', 'name');
+            continue;
+        }
+        const type = target.type?.primitive as PrimitiveType | undefined;
+        if (!type) continue;
+        if (member.type && member.type !== type) {
+            report(member, `${member.name} is declared as ${member.type} here, but ${iface.name}.${member.name} is ${article(type)}.`, 'error', 'type');
+            continue;
+        }
+        if (type === 'any' || !member.value) continue;
+        try {
+            const sample = model.evaluator.value(member.value, EMPTY_ENV, { samples: true });
+            if (!matchesPrimitive(sample, type)) {
+                const refs = refsIn(member.value).filter(r => r.ref.ref && symbolType(r) !== type);
+                if (refs.length) {
+                    report(member, `Type mismatch in theme "${theme.name}": ${refs.map(r => `${r.ref.$refText} is ${article(symbolType(r) ?? 'any')}`).join(', ')}, but ${iface.name}.${member.name} is ${article(type)}.`, 'error', 'value');
+                    continue;
+                }
+            }
+            const value = model.evaluator.value(member.value);
+            if (!matchesPrimitive(value, type)) {
+                report(member, `Theme "${theme.name}" sets ${member.name} to "${render(value)}", but ${iface.name}.${member.name} is ${article(type)}.`, 'error', 'value');
+            }
+        } catch (e) {
+            if (!(e instanceof EvalError)) throw e;
+            if (!e.silent) report(e.node ?? member, e.message);
+        }
+    }
+}
+
+/** Uses of interface members as values: contract members are not values; theme members need a theme. */
+function checkThemeReferences(root: Stylesheet, model: Model, report: Report) {
+    for (const ref of AstUtils.streamAst(root).filter(isTokenRef)) {
+        const target = ref.ref.ref;
+        if (!isInterfaceMember(target)) continue;
+        const iface = target.$container;
+        if (model.themes.get(iface)?.length) continue;
+        const name = `${iface.name}.${target.name}`;
+        if (target.type?.group || model.contracts.has(iface)) {
+            if (!target.type?.group) report(ref, `"${name}" is a rule for classes, not a value.`);
+            continue; // group-typed members are reported by the evaluator
+        }
+        report(ref, `${name} is used, but no theme implements "${iface.name}", so it has no value.`, 'warning');
+    }
+}
+
+// ---------------------------------------------------------------- contracts
+
+function checkContracts(cls: ResolvedClass, model: Model, report: Report) {
+    const base = cls.rules.get(BASE_KEY);
+    for (const ref of cls.node.interfaces) {
+        const iface = ref.ref;
+        if (!iface) continue;
+        const missing = iface.members.filter(m => m.name && !base?.decls.has(m.name));
+        if (missing.length) {
+            report(cls.node, `Class "${cls.name}" does not implement "${iface.name}": missing ${missing.map(m => m.name).join(', ')}.`, 'error', 'name');
+        }
+        for (const member of iface.members) {
+            const entry = base?.decls.get(member.name);
+            if (!entry) continue;
+            const own = AstUtils.getContainerOfType(entry.decl, isStyleClass) === cls.node;
+            const at = own ? entry.reportAt : cls.node;
+            const where = own ? '' : ` (inherited from "${AstUtils.getContainerOfType(entry.decl, isStyleClass)?.name}")`;
+            const group = member.type?.group?.ref;
+            if (group) {
+                for (const part of entry.decl.value.parts) {
+                    // Keywords like `solid` are allowed next to the tokens.
+                    if (isSeparator(part) || isIdent(part)) continue;
+                    if (isTokenRef(part) && part.ref.ref && part.ref.ref.$container === group) continue;
+                    report(at, `${member.name} must use tokens from "${group.name}", not "${part.$cstNode?.text}"${where}.`, 'error', own ? 'value' : 'name');
+                    break;
+                }
+                continue;
+            }
+            const type = member.type?.primitive as PrimitiveType | undefined;
+            if (!type || type === 'any') continue;
+            for (const part of entry.decl.value.parts) {
+                if (isSeparator(part)) continue;
+                try {
+                    const value = model.evaluator.part(part, entry.env, {});
+                    if (!matchesPrimitive(value, type)) {
+                        report(at, `${member.name} in "${cls.name}" must be ${article(type)} (contract "${iface.name}"), but "${render(value)}" is not${where}.`, 'error', own ? 'value' : 'name');
+                        break;
+                    }
+                } catch (e) {
+                    if (!(e instanceof EvalError)) throw e;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------- classes

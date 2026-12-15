@@ -4,21 +4,16 @@
  */
 import type { AstNode } from 'langium';
 import {
-    type ClassMember, type Declaration, type StyleClass, type Stylesheet,
-    isDeclaration, isStyleClass
+    type ClassMember, type Declaration, type Interface, type StyleClass, type Stylesheet, type Theme,
+    type VariantAxis, type VariantCase, type Variants,
+    isDeclaration, isStyleClass, isTheme, isVariants
 } from './generated/ast.js';
 import { type Env, EMPTY_ENV, Evaluator } from './evaluate.js';
+import { didYouMean, kebab } from './types.js';
 
 // ---------------------------------------------------------------- names and selectors
 
-/** DangerButton → danger-button, HTTPError → http-error, p-sm stays p-sm. */
-export function kebab(name: string): string {
-    return name
-        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-        .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
-        .replace(/_/g, '-')
-        .toLowerCase();
-}
+export { kebab } from './types.js';
 
 export function normalizeSelector(selector: string): string {
     return selector.replace(/\s+/g, ' ').trim();
@@ -81,6 +76,25 @@ export interface RuleEntry {
     node: AstNode;
 }
 
+export interface VariantCaseEntry {
+    name: string;
+    node: VariantCase;
+    env: Env;
+}
+
+export interface ResolvedAxis {
+    name: string;
+    /** data-size */
+    attribute: string;
+    options: string[];
+    /** For .d.ts: the alias name or the inline union. */
+    typeText: string;
+    default?: string;
+    /** The axis that declared the type. */
+    node: VariantAxis;
+    cases: VariantCaseEntry[];
+}
+
 export interface ResolvedClass {
     /** TSS name (template names already expanded). */
     name: string;
@@ -90,6 +104,9 @@ export interface ResolvedClass {
     env: Env;
     parent?: ResolvedClass;
     rules: Map<string, RuleEntry>;
+    axes: Map<string, ResolvedAxis>;
+    /** Rules from variant cases; printed after the plain rules. */
+    variantRules: Map<string, RuleEntry>;
 }
 
 export interface Problem {
@@ -103,20 +120,45 @@ export interface Context {
     selectors: string[];
     media: string[];
     env: Env;
+    rules: Map<string, RuleEntry>;
+    /** Problems are reported here instead (a `use`). */
     reportAt?: AstNode;
+    /** Variants may only appear directly in the class body. */
+    nested?: boolean;
 }
 
-const ruleKey = (media: string[], selectors: string[]) => media.join('\u0001') + '\u0000' + selectors.join(', ');
+export const ruleKey = (media: string[], selectors: string[]) => media.join('\u0001') + '\u0000' + selectors.join(', ');
+export const BASE_KEY = ruleKey([], ['&']);
+
+const unquoteOption = (s: string) => s.slice(1, -1);
+
+export function caseSelectors(attribute: string, option: string, isDefault: boolean): string[] {
+    const exact = `&[${attribute}="${option}"]`;
+    return isDefault ? [`&:not([${attribute}])`, exact] : [exact];
+}
 
 // ---------------------------------------------------------------- model
 
 export class Model {
     readonly classes: ResolvedClass[] = [];
     readonly problems: Problem[] = [];
+    readonly themes = new Map<Interface, Theme[]>();
+    /** Interfaces that some class implements (contracts). */
+    readonly contracts = new Set<Interface>();
     private readonly resolved = new Map<StyleClass, ResolvedClass>();
     private readonly resolving = new Set<StyleClass>();
 
     constructor(readonly root: Stylesheet, readonly evaluator: Evaluator = new Evaluator(root)) {
+        for (const element of root.elements) {
+            if (isTheme(element) && element.interface?.ref) {
+                const list = this.themes.get(element.interface.ref) ?? [];
+                list.push(element);
+                this.themes.set(element.interface.ref, list);
+            }
+            if (isStyleClass(element)) {
+                for (const ref of element.interfaces) if (ref.ref) this.contracts.add(ref.ref);
+            }
+        }
         for (const element of root.elements) {
             if (isStyleClass(element)) {
                 const cls = this.resolveClass(element);
@@ -127,6 +169,12 @@ export class Model {
 
     report(node: AstNode, message: string, severity: Problem['severity'] = 'error', property?: string) {
         this.problems.push({ node, message, severity, property });
+    }
+
+    /** The default theme of an interface: the one marked `default`, else the first. */
+    defaultTheme(iface: Interface): Theme | undefined {
+        const themes = this.themes.get(iface) ?? [];
+        return themes.find(t => t.default) ?? themes[0];
     }
 
     /** Resolve a static class (with its parents). Undefined for inheritance cycles. */
@@ -149,32 +197,130 @@ export class Model {
     buildClass(node: StyleClass, name: string, env: Env, parent: ResolvedClass | undefined): ResolvedClass {
         const rules = new Map<string, RuleEntry>();
         if (parent) {
-            for (const [key, rule] of parent.rules) {
-                rules.set(key, { ...rule, decls: new Map(rule.decls) });
-            }
+            for (const [key, rule] of parent.rules) rules.set(key, { ...rule, decls: new Map(rule.decls) });
         }
-        const cls: ResolvedClass = { name, cssName: kebab(name), node, env, parent, rules };
-        this.addMembers(cls, node.members, { selectors: ['&'], media: [], env });
+        const axes = new Map<string, ResolvedAxis>();
+        if (parent) {
+            for (const [key, axis] of parent.axes) axes.set(key, { ...axis, cases: [...axis.cases] });
+        }
+        const cls: ResolvedClass = { name, cssName: kebab(name), node, env, parent, rules, axes, variantRules: new Map() };
+        this.addMembers(cls, node.members, { selectors: ['&'], media: [], env, rules });
+        this.buildVariantRules(cls);
         return cls;
     }
 
-    rule(cls: ResolvedClass, ctx: Context, node: AstNode): RuleEntry {
+    rule(ctx: Context, node: AstNode): RuleEntry {
         const key = ruleKey(ctx.media, ctx.selectors);
-        let rule = cls.rules.get(key);
+        let rule = ctx.rules.get(key);
         if (!rule) {
             rule = { media: ctx.media, selectors: ctx.selectors, decls: new Map(), node };
-            cls.rules.set(key, rule);
+            ctx.rules.set(key, rule);
         }
         return rule;
     }
 
     addMembers(cls: ResolvedClass, members: ClassMember[], ctx: Context) {
         for (const member of members) {
-            if (isDeclaration(member) && member.property && member.value) {
-                const rule = this.rule(cls, ctx, member);
+            if (isDeclaration(member)) {
+                if (!member.property || !member.value) continue;
+                const rule = this.rule(ctx, member);
                 const property = member.property;
-                // A redeclared property moves to its new position only within the same class.
                 rule.decls.set(property, { property, decl: member, env: ctx.env, reportAt: ctx.reportAt ?? member });
+            } else if (isVariants(member)) {
+                if (ctx.nested) {
+                    this.report(ctx.reportAt ?? member, 'Variants must be written directly in the class body.');
+                    continue;
+                }
+                this.addVariants(cls, member, ctx.env);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ variants
+
+    private addVariants(cls: ResolvedClass, variants: Variants, env: Env) {
+        const own = new Set<string>();
+        for (const axis of variants.axes) {
+            if (!axis.name) continue;
+            if (own.has(axis.name)) {
+                this.report(axis, `Duplicate variant "${axis.name}" in "${cls.name}".`, 'error', 'name');
+                continue;
+            }
+            own.add(axis.name);
+            const inherited = cls.axes.get(axis.name);
+            let options: string[] | undefined;
+            let typeText = '';
+            if (axis.alias) {
+                const alias = axis.alias.ref;
+                if (!alias) continue;
+                options = alias.options.map(unquoteOption);
+                typeText = alias.name;
+            } else if (axis.options.length) {
+                options = axis.options.map(unquoteOption);
+                typeText = options.map(o => JSON.stringify(o)).join(' | ');
+                const seen = new Set<string>();
+                for (const option of options) {
+                    if (seen.has(option)) this.report(axis, `Duplicate option "${option}" in variant "${axis.name}".`, 'error', 'options');
+                    seen.add(option);
+                }
+                options = [...seen];
+            }
+            const declaresType = options !== undefined;
+            if (!options) {
+                if (!inherited) {
+                    this.report(axis, `Variant "${axis.name}" needs a type, like ${axis.name}: "sm" | "lg" { … }.`, 'error', 'name');
+                    continue;
+                }
+                options = inherited.options;
+                typeText = inherited.typeText;
+            }
+            let defaultOption = axis.default ? unquoteOption(axis.default) : declaresType ? undefined : inherited?.default;
+            if (defaultOption !== undefined && !options.includes(defaultOption)) {
+                this.report(axis, `Default "${defaultOption}" is not an option of variant "${axis.name}".${didYouMean(defaultOption, options)}`, 'error', 'default');
+                defaultOption = undefined;
+            }
+            const cases = (inherited?.cases ?? []).filter(c => options!.includes(c.name));
+            const ownCases = new Set<string>();
+            for (const variantCase of axis.cases) {
+                if (!variantCase.name) continue;
+                if (!options.includes(variantCase.name)) {
+                    this.report(variantCase, `Variant "${axis.name}" has no option "${variantCase.name}".${didYouMean(variantCase.name, options)}`, 'error', 'name');
+                    continue;
+                }
+                if (ownCases.has(variantCase.name)) {
+                    this.report(variantCase, `Duplicate case "${variantCase.name}" in variant "${axis.name}".`, 'error', 'name');
+                    continue;
+                }
+                ownCases.add(variantCase.name);
+                cases.push({ name: variantCase.name, node: variantCase, env });
+            }
+            if (declaresType) {
+                const missing = options.filter(o => !cases.some(c => c.name === o));
+                if (missing.length) {
+                    const list = missing.map(m => `"${m}"`).join(', ');
+                    const add = missing.map(m => `${m} { }`).join(' ');
+                    this.report(axis, `Variant "${axis.name}" needs a case for every option: missing ${list}. Add "${add}".`, 'error', 'name');
+                }
+            }
+            cls.axes.set(axis.name, {
+                name: axis.name,
+                attribute: `data-${kebab(axis.name)}`,
+                options,
+                typeText,
+                default: defaultOption,
+                node: declaresType ? axis : inherited!.node,
+                cases
+            });
+        }
+    }
+
+    private buildVariantRules(cls: ResolvedClass) {
+        for (const axis of cls.axes.values()) {
+            for (const option of axis.options) {
+                const selectors = caseSelectors(axis.attribute, option, option === axis.default);
+                for (const c of axis.cases.filter(c => c.name === option)) {
+                    this.addMembers(cls, c.node.members, { selectors, media: [], env: c.env, rules: cls.variantRules, nested: true });
+                }
             }
         }
     }

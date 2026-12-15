@@ -2,7 +2,7 @@
  * Exports top-level elements by name, and token/interface members as "Group.member".
  */
 import { type AstNodeDescription, Cancellation, DefaultScopeComputation, type LangiumDocument, interruptAndCheck } from 'langium';
-import { type Stylesheet, isTokenGroup } from './generated/ast.js';
+import { type Stylesheet, isInterface, isTokenGroup } from './generated/ast.js';
 
 export class TssScopeComputation extends DefaultScopeComputation {
     override async collectExportedSymbols(document: LangiumDocument, cancelToken = Cancellation.CancellationToken.None): Promise<AstNodeDescription[]> {
@@ -15,6 +15,11 @@ export class TssScopeComputation extends DefaultScopeComputation {
             if (isTokenGroup(element)) {
                 for (const token of element.tokens) {
                     if (token.name) exports.push(this.descriptions.createDescription(token, `${element.name}.${token.name}`, document));
+                }
+            }
+            if (isInterface(element)) {
+                for (const member of element.members) {
+                    if (member.name) exports.push(this.descriptions.createDescription(member, `${element.name}.${member.name}`, document));
                 }
             }
         }

@@ -4,10 +4,10 @@
  */
 import type { AstNode } from 'langium';
 import {
-    type Stylesheet, type TokenDef, type Value, type ValuePart,
-    isColorLit, isFunctionCall, isIdent, isNumberLit, isOperator, isSeparator, isStringLit, isTokenRef
+    type Stylesheet, type TokenDef, type Value, type ValuePart, type ValueSymbol,
+    isColorLit, isInterfaceMember, isFunctionCall, isIdent, isNumberLit, isOperator, isSeparator, isStringLit, isTokenRef
 } from './generated/ast.js';
-import { type PrimitiveType, type TssValue, num, render, sampleOf, text } from './types.js';
+import { customProperty, type PrimitiveType, type TssValue, num, render, sampleOf, text } from './types.js';
 
 export class EvalError extends Error {
     constructor(message: string, readonly node: AstNode | undefined, readonly silent = false) {
@@ -182,7 +182,19 @@ export class Evaluator {
         return text(name);
     }
 
-    symbol(target: TokenDef, options: EvalOptions, node: AstNode): TssValue {
+    symbol(target: ValueSymbol, options: EvalOptions, node: AstNode): TssValue {
+        if (isInterfaceMember(target)) {
+            const iface = target.$container;
+            const type = target.type?.primitive as PrimitiveType | undefined;
+            if (!type) {
+                throw new EvalError(`"${iface.name}.${target.name}" is a rule for classes, not a value.`, node);
+            }
+            if (options.samples) {
+                const sample = sampleOf(type);
+                if (sample) return sample;
+            }
+            return text(`var(${customProperty(iface.name, target.name)})`, false, type === 'any' ? undefined : type);
+        }
         if (options.samples) {
             const sample = sampleOf(target.type as PrimitiveType);
             if (sample) return sample;
@@ -210,7 +222,7 @@ export class Evaluator {
     }
 }
 
-export function qualifiedName(token: TokenDef): string {
+export function qualifiedName(token: TokenDef | ValueSymbol): string {
     return `${token.$container.name}.${token.name}`;
 }
 

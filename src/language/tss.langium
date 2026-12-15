@@ -4,7 +4,7 @@ entry Stylesheet:
     elements+=TopElement*;
 
 TopElement:
-    TokenGroup | StyleClass;
+    TokenGroup | StyleClass | Interface | Theme | TypeAlias;
 
 // ---------------------------------------------------------------- tokens
 
@@ -17,17 +17,55 @@ TokenDef:
 PrimitiveType returns string:
     'color' | 'length' | 'number' | 'percentage' | 'time' | 'string' | 'any';
 
-type ValueSymbol = TokenDef;
+type ValueSymbol = TokenDef | InterfaceMember;
+
+// ---------------------------------------------------------------- interfaces, themes, types
+
+Interface:
+    'interface' name=IDENT '{' members+=InterfaceMember* '}';
+
+InterfaceMember:
+    name=Name ':' type=MemberType ';';
+
+MemberType:
+    primitive=PrimitiveType | group=[Groupish:IDENT];
+
+type Groupish = TokenGroup | Interface;
+
+Theme:
+    default?='default'? 'theme' name=IDENT 'implements' interface=[Interface:IDENT]
+    '{' members+=ThemeMember* '}';
+
+ThemeMember:
+    name=Name (':' type=PrimitiveType)? '=' value=Value ';';
+
+TypeAlias:
+    'type' name=IDENT '=' options+=QUOTED ('|' options+=QUOTED)* ';';
 
 // ---------------------------------------------------------------- classes
 
 StyleClass:
     'class' name=IDENT
     ('extends' parent=[StyleClass:IDENT])?
+    ('implements' interfaces+=[Interface:IDENT] (',' interfaces+=[Interface:IDENT])*)?
     '{' members+=ClassMember* '}';
 
 ClassMember:
-    Declaration;
+    Declaration | Variants;
+
+// ---------------------------------------------------------------- variants
+
+Variants:
+    'variants' '{' axes+=VariantAxis* '}';
+
+VariantAxis:
+    name=Name
+    (':' (alias=[TypeAlias:IDENT] | options+=QUOTED ('|' options+=QUOTED)*))?
+    ('=' default=QUOTED)?
+    '{' cases+=VariantCase* '}';
+
+VariantCase:
+    name=Name '{' members+=ClassMember* '}';
 
 Declaration:
     property=Name ':' value=Value important?='!important'? ';';
@@ -71,7 +109,8 @@ QualifiedName returns string:
 
 // Keywords are valid names too, so `color` works as a property or token name.
 Name returns string:
-    IDENT | PrimitiveType | 'tokens' | 'class' | 'extends';
+    IDENT | PrimitiveType | 'tokens' | 'class' | 'extends' | 'implements' | 'interface'
+    | 'theme' | 'default' | 'type' | 'variants';
 
 // ---------------------------------------------------------------- terminals
 
