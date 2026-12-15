@@ -1,0 +1,11 @@
+{
+  "projectName": "Tss",
+  "languages": [
+    {
+      "id": "tss",
+      "grammar": "src/language/tss.langium",
+      "fileExtensions": [".tss"]
+    }
+  ],
+  "out": "src/language/generated"
+}

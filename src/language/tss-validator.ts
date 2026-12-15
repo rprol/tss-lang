@@ -1,0 +1,301 @@
+/**
+ * Value, type, theme, contract, variant, selector and media checks.
+ */
+import {
+    AstUtils, type AstNode, type Cancellation, DefaultDocumentValidator, DocumentValidator,
+    type LangiumDocument, type ValidationAcceptor, type ValidationChecks, type ValidationOptions
+} from 'langium';
+import type { Diagnostic } from 'vscode-languageserver-types';
+import {
+    type Declaration, type Stylesheet, type TokenDef, type TssAstType, type Value,
+    isStyleClass, isTokenGroup, isTokenRef, type TokenRef
+} from './generated/ast.js';
+import type { TssServices } from './tss-module.js';
+import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName } from './evaluate.js';
+import { getModel, type Problem } from './model.js';
+import { article, didYouMean, matchesPrimitive, type PrimitiveType, render, sampleOf } from './types.js';
+import { hasCssVariable, isKnownProperty, propertyAccepts, propertyNames } from './css-knowledge.js';
+
+export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
+
+export function registerValidationChecks(services: TssServices) {
+    const registry = services.validation.ValidationRegistry;
+    const checks: ValidationChecks<TssAstType> = {
+        Stylesheet: (root, accept) => validateStylesheet(root, accept)
+    };
+    registry.register(checks);
+}
+
+export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor) {
+    const report: Report = (node, message, severity = 'error', property) =>
+        accept(severity, message, property ? { node, property: property as never } : { node });
+    const model = getModel(root);
+    checkNames(root, report);
+    checkTokens(root, model.evaluator, report);
+    checkInheritance(root, report);
+    for (const cls of model.classes) {
+        for (const rule of cls.rules.values()) {
+            for (const entry of rule.decls.values()) {
+                // Inherited declarations are checked where they are written.
+                if (entry.decl.$container && AstUtils.getContainerOfType(entry.decl, isStyleClass) !== cls.node) continue;
+                checkDeclaration(entry.decl, entry.env, model.evaluator, report);
+            }
+        }
+    }
+    for (const p of model.problems) report(p.node, p.message, p.severity, p.property);
+}
+
+// ---------------------------------------------------------------- names
+
+function line(node: AstNode): number {
+    return (node.$cstNode?.range.start.line ?? 0) + 1;
+}
+
+function kindOf(node: AstNode): string {
+    if (isTokenGroup(node)) return 'token group';
+    if (isStyleClass(node)) return 'class';
+    return 'definition';
+}
+
+function checkNames(root: Stylesheet, report: Report) {
+    const seen = new Map<string, AstNode>();
+    for (const element of root.elements) {
+        const name = (element as { name?: string }).name;
+        if (!name) continue;
+        const first = seen.get(name);
+        if (first) {
+            report(element, `Duplicate name "${name}": the ${kindOf(first)} on line ${line(first)} already uses it.`, 'error', 'name');
+        } else {
+            seen.set(name, element);
+        }
+        if (isTokenGroup(element)) {
+            const members = new Map<string, TokenDef>();
+            for (const token of element.tokens) {
+                const previous = members.get(token.name);
+                if (previous) {
+                    report(token, `Duplicate token "${element.name}.${token.name}": it is already defined on line ${line(previous)}.`, 'error', 'name');
+                } else {
+                    members.set(token.name, token);
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- tokens
+
+export function refsIn(node: AstNode | undefined): TokenRef[] {
+    return node ? AstUtils.streamAst(node).filter(isTokenRef).toArray() : [];
+}
+
+function checkTokens(root: Stylesheet, evaluator: Evaluator, report: Report) {
+    const tokens = root.elements.filter(isTokenGroup).flatMap(g => g.tokens);
+    const inCycle = new Set<TokenDef>();
+    for (const token of tokens) {
+        if (inCycle.has(token)) continue;
+        const cycle = findCycle(token, t => refsIn(t.value).map(r => r.ref.ref).filter((x): x is TokenDef => !!x && x.$type === 'TokenDef'));
+        if (cycle) {
+            cycle.forEach(t => inCycle.add(t));
+            report(token, `Token "${qualifiedName(token)}" refers to itself: ${[...cycle, cycle[0]].map(qualifiedName).join(' → ')}.`, 'error', 'value');
+        }
+    }
+    for (const token of tokens) {
+        if (inCycle.has(token)) continue;
+        checkTokenValue(token, evaluator, report);
+    }
+}
+
+/** A cycle through `start` (start first), or undefined. */
+export function findCycle<T>(start: T, next: (t: T) => T[]): T[] | undefined {
+    const path: T[] = [];
+    const visited = new Set<T>();
+    const visit = (t: T): T[] | undefined => {
+        if (t === start && path.length > 0) return [...path];
+        if (visited.has(t)) return undefined;
+        visited.add(t);
+        path.push(t);
+        for (const n of next(t)) {
+            const found = visit(n);
+            if (found) return found;
+        }
+        path.pop();
+        return undefined;
+    };
+    return visit(start);
+}
+
+function checkTokenValue(token: TokenDef, evaluator: Evaluator, report: Report) {
+    const type = token.type as PrimitiveType;
+    if (type === 'any' || !token.value) return;
+    const name = qualifiedName(token);
+    try {
+        const sample = evaluator.value(token.value, EMPTY_ENV, { samples: true });
+        if (!matchesPrimitive(sample, type)) {
+            const refs = refsIn(token.value).filter(r => r.ref.ref);
+            if (refs.length) {
+                const culprits = refs.filter(r => !symbolType(r) || symbolType(r) !== type);
+                const list = (culprits.length ? culprits : refs).map(r => `${r.ref.$refText} is ${article(symbolType(r) ?? 'any')}`).join(', ');
+                report(token, `Type mismatch in token "${name}": ${list}, but the token is ${article(type)}.`, 'error', 'value');
+                return;
+            }
+        }
+        const value = evaluator.value(token.value);
+        if (!matchesPrimitive(value, type)) {
+            report(token, `Token "${name}" is ${article(type)}, but "${render(value)}" is not ${article(type)}.`, 'error', 'value');
+        }
+    } catch (e) {
+        if (!(e instanceof EvalError)) throw e;
+        if (!e.silent) report(e.node ?? token, e.message);
+    }
+}
+
+function symbolType(ref: TokenRef): PrimitiveType | undefined {
+    const target = ref.ref.ref;
+    return target ? (target.type as PrimitiveType) : undefined;
+}
+
+// ---------------------------------------------------------------- classes
+
+function checkInheritance(root: Stylesheet, report: Report) {
+    const reported = new Set<AstNode>();
+    for (const cls of root.elements.filter(isStyleClass)) {
+        if (reported.has(cls) || !cls.parent?.ref) continue;
+        const cycle = findCycle(cls, c => (c.parent?.ref ? [c.parent.ref] : []));
+        if (cycle) {
+            cycle.forEach(c => reported.add(c));
+            report(cls, `Class "${cls.name}" extends itself: ${[...cycle, cycle[0]].map(c => c.name).join(' → ')}.`, 'error', 'parent');
+        }
+    }
+}
+
+// ---------------------------------------------------------------- declarations
+
+/**
+ * Check one declaration: known property, then the type check by declared type
+ * (tokens replaced by samples), then the real value.
+ */
+export function checkDeclaration(decl: Declaration, env: Env, evaluator: Evaluator, report: Report) {
+    const property = decl.property;
+    if (!property || !decl.value) return;
+    if (!isKnownProperty(property)) {
+        report(decl, `Unknown CSS property "${property}".${didYouMean(property, propertyNames())}`, 'error', 'property');
+        return;
+    }
+    if (property.startsWith('--')) return;
+    try {
+        const sampleText = evaluator.valueText(decl.value, env, { samples: true });
+        if (!hasCssVariable(sampleText) && !propertyAccepts(property, sampleText)) {
+            const culprits = typeCulprits(property, decl.value);
+            if (culprits.length) {
+                report(decl, `Type mismatch in "${property}": ${culprits.join(', ')}.`, 'error', 'value');
+                return;
+            }
+        }
+        const realText = evaluator.valueText(decl.value, env);
+        if (!hasCssVariable(realText) && !propertyAccepts(property, realText)) {
+            report(decl, `Invalid value "${realText}" for "${property}".`, 'error', 'value');
+        }
+    } catch (e) {
+        if (!(e instanceof EvalError)) throw e;
+        if (!e.silent) report(e.node && isInside(e.node, decl) ? e.node : decl, e.message);
+    }
+}
+
+/** "Theme.primary is a color" for each token whose type doesn't fit the property. */
+function typeCulprits(property: string, value: Value): string[] {
+    const refs = refsIn(value).filter(r => r.ref.ref);
+    const typed = refs.filter(r => symbolType(r) && symbolType(r) !== 'any');
+    const culprits = typed.filter(r => {
+        const sample = sampleOf(symbolType(r)!);
+        return !sample || !propertyAccepts(property, render(sample));
+    });
+    return (culprits.length ? culprits : typed).map(r => `${r.ref.$refText} is ${article(symbolType(r)!)}`);
+}
+
+export function isInside(node: AstNode, ancestor: AstNode): boolean {
+    for (let n: AstNode | undefined = node; n; n = n.$container) if (n === ancestor) return true;
+    return false;
+}
+
+// ---------------------------------------------------------------- parse errors
+
+const TOKEN_NAMES: Record<string, string> = {
+    IDENT: 'a name',
+    DIMENSION: 'a number',
+    HEX: 'a hex color',
+    QUOTED: 'a string',
+    TEMPLATE: 'a template name like `p-${name}`'
+};
+
+const PRIMITIVE = /^\s*(color|length|number|percentage|time|string|any)\s+([-\w]+)\s*(=|;)/;
+
+/** Rewrite lexer and parser errors as plain sentences; keep the first per line. */
+export class TssDocumentValidator extends DefaultDocumentValidator {
+    override async validateDocument(document: LangiumDocument, options?: ValidationOptions, cancelToken?: Cancellation.CancellationToken): Promise<Diagnostic[]> {
+        const diagnostics = await super.validateDocument(document, options, cancelToken);
+        return friendlySyntaxErrors(diagnostics, document.textDocument.getText());
+    }
+}
+
+export function friendlySyntaxErrors(diagnostics: Diagnostic[], source: string): Diagnostic[] {
+    const lines = source.split(/\r?\n/);
+    const syntaxLines = new Set<number>();
+    const out: Diagnostic[] = [];
+    for (const d of diagnostics) {
+        const code = (d.data as { code?: string } | undefined)?.code;
+        const isSyntax = code === DocumentValidator.ParsingError || code === DocumentValidator.LexingError;
+        if (!isSyntax) {
+            out.push(d);
+            continue;
+        }
+        const lineNo = d.range.start.line;
+        if (syntaxLines.has(lineNo)) continue;
+        syntaxLines.add(lineNo);
+        const lineText = lines[lineNo] ?? '';
+        let message = code === DocumentValidator.LexingError
+            ? lexingMessage(d, lineText)
+            : parsingMessage(typeof d.message === 'string' ? d.message : d.message.value);
+        const legacy = PRIMITIVE.exec(lineText);
+        if (legacy) {
+            message += ` Tokens are written "name: type = value", e.g. "${legacy[2]}: ${legacy[1]} = …;".`;
+        }
+        out.push({ ...d, message });
+    }
+    // Error recovery can invent nodes: drop other problems on lines with a syntax error.
+    return out.filter(d => {
+        const code = (d.data as { code?: string } | undefined)?.code;
+        return code === DocumentValidator.ParsingError || code === DocumentValidator.LexingError || !syntaxLines.has(d.range.start.line);
+    });
+}
+
+function friendlyToken(name: string): string {
+    return TOKEN_NAMES[name] ?? `"${name}"`;
+}
+
+function found(text: string): string {
+    return text === '' ? 'the end of the file' : `"${text}"`;
+}
+
+function lexingMessage(d: Diagnostic, lineText: string): string {
+    const ch = lineText.slice(d.range.start.character, d.range.start.character + 1);
+    if (ch === '`') return 'Unclosed template name: add the closing "`".';
+    if (ch === '"' || ch === "'") return `Unclosed string: add the closing ${ch}.`;
+    return ch ? `Unexpected character "${ch}".` : 'Unexpected character.';
+}
+
+export function parsingMessage(raw: string): string {
+    let m = /^Expecting (?:keyword|token of type) '(.+?)' but found `([\s\S]*)`\.$/.exec(raw);
+    if (m) {
+        const [, expected, actual] = m;
+        if (actual === '') return `Unexpected end of file: expected ${friendlyToken(expected)}. Is a "}" missing?`;
+        return `Expected ${friendlyToken(expected)} but found ${found(actual)}.`;
+    }
+    m = /^Expecting end of file but found `([\s\S]*)`\.$/.exec(raw);
+    if (m) return m[1] === '}' ? 'Unexpected "}": there is no block to close here.' : `Unexpected ${found(m[1])}.`;
+    m = /but found: '([\s\S]*)'/.exec(raw) ?? /but found: `([\s\S]*)`/.exec(raw);
+    if (m) {
+        if (m[1] === '' || m[1] === '<EOF>') return 'Unexpected end of file. Is a "}" missing?';
+        return `Unexpected ${found(m[1])}.`;
+    }
+    return 'Syntax error.';
+}

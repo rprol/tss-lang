@@ -1,0 +1,31 @@
+// Milestone 1 mistakes: tokens, classes and values.
+// Every line marked "error" is reported by tssc.
+
+tokens Theme {
+  primary: color = #3b82f6;
+  space: length = 8px;
+  gutter: length = Theme.space * 3;
+  accent: color = 12px;              // error: not a color
+  loop: length = Theme.loop;         // error: refers to itself
+  space: length = 4px;               // error: duplicate token
+  color primary = red;               // error: old order
+}
+
+class Button {
+  padding: Theme.space Theme.space * 2;
+  colour: red;                       // error: unknown property
+  width: Theme.primary;              // error: a color is not a width
+  margin: 12pxx;                     // error: invalid value
+  height: 2px * 3px;                 // error: px times px
+  border-color: Theme.primray;       // error: unknown member
+  color: Thme.primary;               // error: unknown token group
+}
+
+class DangerButton extends Buton {   // error: unknown class
+  background-color: red;
+}
+
+class A extends B { color: red; }    // error: inheritance cycle
+class B extends A { color: blue; }
+
+class Button { color: red; }         // error: duplicate name

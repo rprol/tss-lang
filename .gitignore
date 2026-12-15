@@ -1,0 +1,10 @@
+node_modules
+out
+src/language/generated
+examples/*.css
+examples/*.d.ts
+editors/vscode/node_modules
+editors/vscode/dist
+*.vsix
+*.tgz
+docs/_site

@@ -1,0 +1,21 @@
+// A tour of the TSS syntax.
+
+tokens Theme {
+  primary: color = #3b82f6;
+  space: length = 8px;
+  gutter: length = Theme.space * 3;
+  speed: time = 150ms;
+  font: string = "Inter";
+}
+
+class Button {
+  padding: Theme.space Theme.space * 2;
+  color: Theme.primary;
+  font-family: Theme.font, system-ui, sans-serif;
+  transition: color Theme.speed ease-out;
+}
+
+class DangerButton extends Button {
+  background-color: red;
+  width: calc(100% - Theme.gutter);
+}
