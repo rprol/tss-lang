@@ -38,7 +38,7 @@ export const grammar = {
   name: 'TSS',
   scopeName: 'source.tss',
   fileTypes: ['tss'],
-  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for', 'global-block'),
+  patterns: inc('comments', 'import', 'tokens-block', 'interface-block', 'theme-block', 'type-alias', 'let', 'function', 'mixin', 'class', 'for', 'global-block', 'keyframes', 'font-face'),
   repository: {
     comments: {
       patterns: [
@@ -521,6 +521,35 @@ export const grammar = {
         featureParens('support.type.property-name.tss'),
         { include: '#class-body' }
       ]
+    },
+    keyframes: {
+      name: 'meta.at-rule.keyframes.tss',
+      begin: String.raw`(@keyframes)\s+(` + NAME + ')',
+      end: String.raw`(?<=\})`,
+      beginCaptures: { '1': { name: 'keyword.control.at-rule.keyframes.tss' }, '2': { name: 'entity.name.function.keyframes.tss' } },
+      patterns: [
+        ...inc('comments'),
+        {
+          name: 'meta.block.tss',
+          begin: String.raw`\{`,
+          end: String.raw`\}`,
+          beginCaptures: { '0': { name: 'punctuation.section.block.begin.tss' } },
+          endCaptures: { '0': { name: 'punctuation.section.block.end.tss' } },
+          patterns: [
+            ...inc('comments'),
+            { name: 'entity.other.keyframe-offset.tss', match: String.raw`\b(?:from|to)\b|[+-]?(?:\d+(?:\.\d+)?|\.\d+)%` },
+            { name: 'punctuation.separator.comma.tss', match: ',' },
+            ...inc('class-body')
+          ]
+        }
+      ]
+    },
+    'font-face': {
+      name: 'meta.at-rule.font-face.tss',
+      begin: String.raw`(@font-face)\b`,
+      end: String.raw`(?<=\})`,
+      beginCaptures: { '1': { name: 'keyword.control.at-rule.font-face.tss' } },
+      patterns: inc('comments', 'class-body')
     },
     'global-block': {
       name: 'meta.global.tss',

@@ -4,7 +4,7 @@
 import { AstUtils, type AstNode } from 'langium';
 import {
     type Declaration, type Stylesheet, type ValuePart,
-    isColorLit, isDeclaration, isFunctionCall, isIdent, isNumberLit, isStringLit, isTokenGroup
+    isColorLit, isDeclaration, isFontFace, isFunctionCall, isIdent, isNumberLit, isStringLit, isTokenGroup
 } from './generated/ast.js';
 import { isColorFunction, parseNumber } from './evaluate.js';
 import type { Model } from './model.js';
@@ -120,7 +120,7 @@ const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ').rep
 export function lintStylesheet(root: Stylesheet, model: Model, report: LintReport, isBound: IsBound = () => false) {
     let index: Map<string, string[]> | undefined;
     for (const decl of AstUtils.streamAst(root).filter(isDeclaration)) {
-        if (!decl.value || !decl.property || decl.property.startsWith('--') || !isKnownProperty(decl.property)) continue;
+        if (!decl.value || !decl.property || decl.property.startsWith('--') || !isKnownProperty(decl.property) || isFontFace(decl.$container)) continue;
         const found = leaves(decl.value.parts, isBound);
         if (!found.length) continue;
         index ??= tokenIndex(root, model);

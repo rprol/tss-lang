@@ -172,7 +172,7 @@ describe('container and feature queries', () => {
     });
 
     it('explains unsupported at-rules and top-level selectors', async () => {
-        expect(messages(await compile('@keyframes spin { }'))).toEqual(['"@keyframes" is not supported yet. Keep it in a plain CSS file next to the TSS output.']);
+        expect(messages(await compile('@counter-style thumbs { }'))).toEqual(['"@counter-style" is not supported yet. Keep it in a plain CSS file next to the TSS output.']);
         expect(messages(await compile('body { margin: 0; }'))).toEqual([
             'Unexpected "body". Styles for elements go in a global block: global { body { … } }.'
         ]);
@@ -809,5 +809,73 @@ a:hover {
 
     it('lets plain class names that are not TSS classes through', async () => {
         expect(await css('global { .prose p { margin: 0; } }')).toContain('.prose p {\n  margin: 0;\n}');
+    });
+});
+
+describe('keyframes and font faces', () => {
+    it('compiles @font-face first and @keyframes before the classes', async () => {
+        const out = await css(`tokens Motion: time { slow = 600ms; }
+class Card { animation: fadeIn Motion.slow ease-out both; }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  50%, 75% { opacity: 0.8; }
+  to { opacity: 1; }
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131;
+}`);
+        expect(out).toBe(`@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  50%, 75% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.card {
+  animation: fadeIn 600ms ease-out both;
+}
+`);
+    });
+
+    it('checks keyframe stops and declarations', async () => {
+        expect(messages(await compile('@keyframes a { 50 { opacity: 1; } 120% { opacity: 1; } to { opacity: 1 !important; colour: red; } }'))).toEqual([
+            'Keyframe "50" must be "from", "to" or a percentage like 50%.',
+            'Keyframe "120%" must be between 0% and 100%.',
+            '"!important" is ignored in keyframes: remove it.',
+            'Unknown CSS property "colour". Did you mean "color"?'
+        ]);
+    });
+
+    it('warns about animation names that no @keyframes declares', async () => {
+        expect(messages(await compile('@keyframes fadeIn { to { opacity: 1; } }\nclass A { animation: fadeIm 1s infinite; }\nclass B { animation-name: spin; }'))).toEqual([
+            'Unknown animation "fadeIm". Did you mean "fadeIn"?',
+            'Unknown animation "spin": declare it with "@keyframes spin { from { … } to { … } }".'
+        ]);
+    });
+
+    it('checks @font-face descriptors', async () => {
+        expect(messages(await compile('@font-face { font-family: "A"; src: url("a.woff2"); font-wieght: bold; font-display: fast; }'))).toEqual([
+            'Unknown @font-face descriptor "font-wieght". Did you mean "font-weight"?',
+            'Invalid value "fast" for "font-display" in @font-face.'
+        ]);
+        expect(messages(await compile('@font-face { font-display: swap; }'))).toEqual([
+            '@font-face needs a "font-family": the name that font-family declarations use, like font-family: "Inter";.',
+            '@font-face needs a "src": where the font file is, like src: url("/fonts/inter.woff2") format("woff2");.'
+        ]);
     });
 });

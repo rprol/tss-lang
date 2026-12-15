@@ -168,3 +168,21 @@ export function featureNames(set: FeatureSet): string[] {
     const range = Object.keys(set.range);
     return [...range, ...range.map(r => `min-${r}`), ...range.map(r => `max-${r}`), ...Object.keys(set.discrete)];
 }
+
+// ---------------------------------------------------------------- at-rule descriptors
+
+/** Descriptors of @font-face, from the css-tree data. */
+export const FONT_FACE_DESCRIPTORS: ReadonlySet<string> = new Set(Object.keys(
+    (csstree.lexer as unknown as { atrules: Record<string, { descriptors?: Record<string, unknown> }> }).atrules['font-face']?.descriptors ?? {}
+));
+
+export function fontFaceAccepts(descriptor: string, value: string): boolean {
+    return !csstree.lexer.matchAtruleDescriptor('font-face', descriptor, value).error;
+}
+
+/** Words of the animation shorthand that are not animation names. */
+export const ANIMATION_KEYWORDS: ReadonlySet<string> = new Set([
+    'none', 'auto', 'infinite', 'normal', 'reverse', 'alternate', 'alternate-reverse', 'forwards', 'backwards', 'both',
+    'running', 'paused', 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear', 'step-start', 'step-end',
+    'replace', 'add', 'accumulate', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'
+]);

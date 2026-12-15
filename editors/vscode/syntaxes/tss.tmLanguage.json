@@ -41,6 +41,12 @@
     },
     {
       "include": "#global-block"
+    },
+    {
+      "include": "#keyframes"
+    },
+    {
+      "include": "#font-face"
     }
   ],
   "repository": {
@@ -1369,6 +1375,73 @@
               "include": "#value"
             }
           ]
+        },
+        {
+          "include": "#class-body"
+        }
+      ]
+    },
+    "keyframes": {
+      "name": "meta.at-rule.keyframes.tss",
+      "begin": "(@keyframes)\\s+([A-Za-z_][\\w-]*)",
+      "end": "(?<=\\})",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.at-rule.keyframes.tss"
+        },
+        "2": {
+          "name": "entity.name.function.keyframes.tss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "meta.block.tss",
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.block.begin.tss"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.end.tss"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "name": "entity.other.keyframe-offset.tss",
+              "match": "\\b(?:from|to)\\b|[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)%"
+            },
+            {
+              "name": "punctuation.separator.comma.tss",
+              "match": ","
+            },
+            {
+              "include": "#class-body"
+            }
+          ]
+        }
+      ]
+    },
+    "font-face": {
+      "name": "meta.at-rule.font-face.tss",
+      "begin": "(@font-face)\\b",
+      "end": "(?<=\\})",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.at-rule.font-face.tss"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
         },
         {
           "include": "#class-body"

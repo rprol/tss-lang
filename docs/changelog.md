@@ -21,6 +21,7 @@ The first public release.
 - Exhaustive variants selected with data attributes, inherited case by case; `type` aliases.
 - Nested rules with `&`, flattened; `@media`, `@container` and `@supports` with nesting; bodies merge through inheritance.
 - Global rules for elements (`global { body { … } }`), checked like classes and output before them.
+- `@keyframes` and `@font-face` with typed values; warnings for animation names that no `@keyframes` declares.
 - Fields: typed values passed from markup as custom properties (`fields { value: percentage = 0%; }`), typed in the `.d.ts` as `<Class>Style`.
 - `let`, typed functions, mixins applied in source order, `for` loops over token groups, lists and ranges that generate classes.
 - A built-in layout library: `stack`, `cluster`, `sidebar`, `autoGrid` and `masonry` mixins.

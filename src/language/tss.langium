@@ -7,7 +7,7 @@ Import:
     'import' path=QUOTED ';';
 
 TopElement:
-    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop | GlobalBlock;
+    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop | GlobalBlock | Keyframes | FontFace;
 
 // ---------------------------------------------------------------- tokens
 
@@ -82,6 +82,21 @@ GlobalRule:
 
 GlobalSelector returns string:
     SelectorPart+;
+
+// ---------------------------------------------------------------- animations and fonts
+
+Keyframes:
+    '@keyframes' name=IDENT '{' frames+=Keyframe* '}';
+
+// `from`, `to` or a percentage; checked by the validator.
+Keyframe:
+    stops+=KeyframeStop (',' stops+=KeyframeStop)* '{' declarations+=Declaration* '}';
+
+KeyframeStop returns string:
+    Name | DIMENSION;
+
+FontFace:
+    {infer FontFace} '@font-face' '{' declarations+=Declaration* '}';
 
 // ---------------------------------------------------------------- media
 

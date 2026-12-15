@@ -60,13 +60,13 @@ There is no bundler plugin yet. Run `tssc` before the bundler (`"build": "tssc s
 
 ## What isn't supported yet?
 
-TSS covers classes, states, nesting, `@media`, `@container`, `@supports` and themes. These parts of CSS are not supported yet:
+TSS covers classes, global rules, states, nesting, `@media`, `@container`, `@supports`, `@keyframes`, `@font-face` and themes. These parts of CSS are not supported yet:
 
-- `@keyframes`, `@font-face`, `@layer` and `@import`
+- `@layer`, `@property`, `@counter-style` and CSS `@import` (TSS has its own [imports](imports.md))
 - `style()` container queries and `selector()` feature tests
 - ids
 
-Keep those in a small plain CSS file next to the TSS output, and refer to them by name: `animation: spin Motion.slow linear infinite;` uses a `@keyframes spin` from that file.
+Keep those in a small plain CSS file next to the TSS output.
 
 ## Why data attributes for variants, and not class names?
 

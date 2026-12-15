@@ -52,5 +52,26 @@
       "}"
     ],
     "description": "Base styles for elements"
+  },
+  "Keyframes": {
+    "prefix": "keyframes",
+    "body": [
+      "@keyframes ${1:name} {",
+      "\tfrom { ${2:opacity: 0;} }",
+      "\tto { ${3:opacity: 1;} }",
+      "}"
+    ],
+    "description": "An animation's keyframes"
+  },
+  "Font face": {
+    "prefix": "font-face",
+    "body": [
+      "@font-face {",
+      "\tfont-family: \"${1:Name}\";",
+      "\tsrc: url(\"${2:/fonts/name.woff2}\") format(\"woff2\");",
+      "\tfont-display: swap;",
+      "}"
+    ],
+    "description": "A web font"
   }
 }

@@ -7,7 +7,7 @@ import { AstNodeHoverProvider } from 'langium/lsp';
 import type { Hover, HoverParams } from 'vscode-languageserver';
 import { importPath, importTarget } from './imports.js';
 import {
-    isFnDecl, isImport, isInterface, isInterfaceMember, isLetDecl, isMixin, isParam, isStyleClass, isTheme, isTokenDef,
+    isFnDecl, isImport, isInterface, isKeyframes, isInterfaceMember, isLetDecl, isMixin, isParam, isStyleClass, isTheme, isTokenDef,
     isTokenGroup, isTypeAlias, type Interface, type InterfaceMember, type StyleClass, type Stylesheet, type TokenDef
 } from './generated/ast.js';
 import { qualifiedName, tokenType } from './evaluate.js';
@@ -54,6 +54,10 @@ export class TssHoverProvider extends AstNodeHoverProvider {
         if (isTypeAlias(node)) return block('scss', `type ${node.name} = ${node.options.join(' | ')};`);
         if (isLetDecl(node)) return block('scss', `let ${node.name}${node.type ? `: ${source(node.type)}` : ''} = ${source(node.value)};`);
         if (isParam(node)) return block('scss', source(node));
+        if (isKeyframes(node)) {
+            const stops = node.frames.flatMap(f => f.stops);
+            return `@keyframes **${node.name}**\n\nKeyframes: ${stops.map(code).join(', ') || 'none'}. Use it with ${code(`animation: ${node.name} 300ms;`)}`;
+        }
         return undefined;
     }
 }

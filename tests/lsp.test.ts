@@ -124,6 +124,13 @@ describe('language server with imports', () => {
         expect(result?.contents?.value).toBe('**shared.tss**\n\nDeclares `Brand`.');
     });
 
+    it('shows the stops of @keyframes on hover', async () => {
+        const uri = 'file:///virtual/imports/motion.tss';
+        expect(await open(uri, '@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }\n')).toEqual([]);
+        const result = await client.request('textDocument/hover', { textDocument: { uri }, position: { line: 0, character: 13 } });
+        expect(result?.contents?.value).toBe('@keyframes **fadeIn**\n\nKeyframes: `from`, `to`. Use it with `animation: fadeIn 300ms;`');
+    });
+
     it('checks the importing file again when an imported file changes', async () => {
         const republished = client.waitFor('textDocument/publishDiagnostics', p => p.uri === page && p.diagnostics.length > 0);
         client.notify('textDocument/didChange', {

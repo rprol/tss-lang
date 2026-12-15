@@ -17,6 +17,7 @@ TSS is CSS with types and a few building blocks on top. Everything a TSS file de
 | [Fields](fields.md) | typed values passed from markup as custom properties |
 | [States and queries](states-and-media.md) | nested rules, pseudo-classes and pseudo-elements, `@media`, `@container` and `@supports` |
 | [Global styles](global-styles.md) | base styles for elements in a `global` block |
+| [Animations and fonts](animations-and-fonts.md) | `@keyframes` and `@font-face`, with typed values |
 | [Programming](programming.md) | `let`, expressions, functions, mixins and loops |
 | [Layout library](layout-library.md) | built-in `stack`, `cluster`, `sidebar`, `autoGrid` and `masonry` mixins |
 | [Imports](imports.md) | sharing tokens, themes, mixins and classes between files |

@@ -10,6 +10,7 @@ import {
     type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
     type TokenRef, type TssAstType, type Value, type ValuePart,
     type MediaFeature, type MediaQuery, type NestedRule, type GlobalRule, isGlobalRule,
+    type FontFace, type Keyframes, isFontFace, isIdent as isIdentPart, isKeyframe, isKeyframes,
     isContainerRule, isFields, isSupportsRule, isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
@@ -19,13 +20,15 @@ import { article, cssMatchesType, didYouMean, matchesPrimitive, PRIMITIVE_TYPES,
 import {
     hasCssVariable, isKnownProperty, LEGACY_PSEUDO_ELEMENTS, MEDIA_TYPES, MEDIA_WORDS,
     propertyAccepts, propertyNames, PSEUDO_CLASSES, PSEUDO_ELEMENTS, pseudosIn,
-    CONTAINER_FEATURES, featureNames, type FeatureSet, MEDIA_FEATURES
+    CONTAINER_FEATURES, featureNames, type FeatureSet, MEDIA_FEATURES,
+    ANIMATION_KEYWORDS, FONT_FACE_DESCRIPTORS, fontFaceAccepts
 } from './css-knowledge.js';
 import * as csstree from 'css-tree';
 import { lintStylesheet } from './design-lint.js';
+import { rawText } from './generator.js';
 import { checkLayout } from './layout-lint.js';
 import { checkPrograms, flushProblems, isBoundPart, isStatic } from './program-validator.js';
-import { importCycle, importedSheets, importPath, importTarget, importUri, knownPaths, relativePath } from './imports.js';
+import { allElements, importCycle, importedSheets, importPath, importTarget, importUri, knownPaths, relativePath } from './imports.js';
 
 export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
 
@@ -50,9 +53,14 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
     checkThemeReferences(root, model, report);
     for (const cls of model.classes) checkContracts(cls, model, report);
     checkFields(root, model.evaluator, report);
+    const animations = new Set(allElements(root).filter(isKeyframes).map(k => k.name));
     for (const node of AstUtils.streamAst(root)) {
-        if (isDeclaration(node) && isStatic(node)) {
+        if (isFontFace(node)) checkFontFace(node, model.evaluator, report);
+        else if (isKeyframes(node)) checkKeyframes(node, report);
+        else if (isDeclaration(node) && isFontFace(node.$container)) continue;
+        else if (isDeclaration(node) && isStatic(node)) {
             if (!featureTested(node)) checkDeclaration(node, EMPTY_ENV, model.evaluator, report);
+            checkAnimationNames(node, animations, model.evaluator, report);
         } else if (isNestedRule(node)) checkSelectors(node, report);
         else if (isGlobalRule(node)) checkGlobalRule(node, model, report);
         else if (isAtRule(node) && node.query && isStatic(node)) checkAtRuleQuery(node.query, EMPTY_ENV, model, report);
@@ -155,6 +163,7 @@ function kindOf(node: AstNode): string {
     if (isStyleClass(node)) return 'class';
     if (isInterface(node)) return 'interface';
     if (isTheme(node)) return 'theme';
+    if (isKeyframes(node)) return 'keyframes';
     if (isTypeAlias(node)) return 'type';
     return 'definition';
 }
@@ -610,6 +619,56 @@ export function parsingMessage(raw: string): string {
 
 
 // ---------------------------------------------------------------- selectors
+
+// ---------------------------------------------------------------- animations and fonts
+
+function checkFontFace(face: FontFace, evaluator: Evaluator, report: Report) {
+    for (const decl of face.declarations) {
+        const name = decl.property;
+        if (!name || !decl.value) continue;
+        if (!FONT_FACE_DESCRIPTORS.has(name)) {
+            report(decl, `Unknown @font-face descriptor "${name}".${didYouMean(name, FONT_FACE_DESCRIPTORS)}`, 'error', 'property');
+            continue;
+        }
+        if (decl.important) report(decl, '"!important" has no effect in @font-face: remove it.', 'error', 'important');
+        try {
+            const text = name === 'unicode-range' ? rawText(decl) : evaluator.valueText(decl.value);
+            if (!hasCssVariable(text) && !fontFaceAccepts(name, text)) report(decl, `Invalid value "${text}" for "${name}" in @font-face.`, 'error', 'value');
+        } catch (e) {
+            if (!(e instanceof EvalError)) throw e;
+            if (!e.silent) report(e.node ?? decl, e.message);
+        }
+    }
+    const has = (name: string) => face.declarations.some(d => d.property === name);
+    if (!has('font-family')) report(face, '@font-face needs a "font-family": the name that font-family declarations use, like font-family: "Inter";.');
+    if (!has('src')) report(face, '@font-face needs a "src": where the font file is, like src: url("/fonts/inter.woff2") format("woff2");.');
+}
+
+function checkKeyframes(keyframes: Keyframes, report: Report) {
+    for (const frame of keyframes.frames) {
+        for (const stop of frame.stops) {
+            const percent = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))%$/.exec(stop);
+            if (stop === 'from' || stop === 'to') continue;
+            if (!percent) report(frame, `Keyframe "${stop}" must be "from", "to" or a percentage like 50%.`, 'error', 'stops');
+            else if (Number(percent[1]) < 0 || Number(percent[1]) > 100) report(frame, `Keyframe "${stop}" must be between 0% and 100%.`, 'error', 'stops');
+        }
+        for (const decl of frame.declarations) {
+            if (decl.important) report(decl, '"!important" is ignored in keyframes: remove it.', 'error', 'important');
+        }
+    }
+}
+
+/** Names in animation and animation-name should be declared with @keyframes. */
+function checkAnimationNames(decl: Declaration, animations: Set<string>, evaluator: Evaluator, report: Report) {
+    if ((decl.property !== 'animation' && decl.property !== 'animation-name') || !decl.value || isKeyframe(decl.$container)) return;
+    for (const part of decl.value.parts) {
+        if (!isIdentPart(part) || !part.name || ANIMATION_KEYWORDS.has(part.name) || animations.has(part.name) || evaluator.lets.has(part.name)) continue;
+        const hint = didYouMean(part.name, animations);
+        report(part, hint
+            ? `Unknown animation "${part.name}".${hint}`
+            : `Unknown animation "${part.name}": declare it with "@keyframes ${part.name} { from { … } to { … } }".`, 'warning');
+    }
+}
 
 function checkGlobalRule(rule: GlobalRule, model: Model, report: Report) {
     const classes = new Map(model.classes.map(c => [c.cssName, c.name]));

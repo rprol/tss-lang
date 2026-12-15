@@ -19,6 +19,7 @@ Hovering a name shows:
 | a class | its CSS class name, parent and contracts, and the CSS it compiles to, inheritance included |
 | a token group, interface or theme | its members, or the themes that implement it |
 | a function, mixin, type or `let` | its signature |
+| a `@keyframes` name | its keyframes |
 | an `import` | the names the imported file declares |
 
 Snippets:
@@ -31,6 +32,8 @@ Snippets:
 | `class` | a class |
 | `classx` | a class that extends another |
 | `global` | a global block with one rule |
+| `keyframes` | `@keyframes` with `from` and `to` |
+| `font-face` | `@font-face` with a WOFF2 file |
 
 Until it is on the Marketplace, install the `.vsix` from the [GitHub releases](https://github.com/rprol/tss-lang/releases): in VS Code, open the Extensions view, choose **…** › **Install from VSIX…**, and pick `tss-language.vsix`. Or from a terminal:
 

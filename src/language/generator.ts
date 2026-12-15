@@ -1,7 +1,8 @@
 /**
  * AST → CSS and .d.ts.
  */
-import type { Interface, StyleClass, Stylesheet, Theme } from './generated/ast.js';
+import type { Declaration, FontFace, Interface, Keyframes, StyleClass, Stylesheet, Theme } from './generated/ast.js';
+import { isFontFace, isKeyframes } from './generated/ast.js';
 import { isFields } from './generated/ast.js';
 import { fieldProperty, type FoundField } from './evaluate.js';
 import { isTypeAlias } from './generated/ast.js';
@@ -13,9 +14,18 @@ const indent = (text: string, depth: number) => text.split('\n').map(line => (li
 
 export function generateCss(root: Stylesheet): string {
     const model = getModel(root);
+    const elements = allElements(root);
     const blocks: string[] = [...themeCss(model)];
+    for (const face of elements.filter(isFontFace)) {
+        const css = fontFaceCss(face, model);
+        if (css) blocks.push(css);
+    }
     for (const global of model.globals) {
         const css = globalCss(global, model);
+        if (css) blocks.push(css);
+    }
+    for (const keyframes of elements.filter(isKeyframes)) {
+        const css = keyframesCss(keyframes, model);
         if (css) blocks.push(css);
     }
     for (const cls of model.classes) {
@@ -51,6 +61,27 @@ function themeLines(theme: Theme, iface: Interface, model: Model): string[] {
     return theme.members
         .filter(m => m.name && m.value && iface.members.some(im => im.name === m.name))
         .map(m => `  ${customProperty(iface.name, m.name)}: ${model.evaluator.lenientValueText(m.value)};`);
+}
+
+/** `U+0000-00FF` is not math: unicode-range is kept as written. */
+export const rawText = (d: Declaration) => (d.value.$cstNode?.text ?? '').replace(/\s+/g, ' ').trim();
+
+function declarationLines(declarations: Declaration[], model: Model): string[] {
+    return declarations
+        .filter(d => d.property && d.value)
+        .map(d => `  ${d.property}: ${d.property === 'unicode-range' ? rawText(d) : model.evaluator.lenientValueText(d.value)}${d.important ? ' !important' : ''};`);
+}
+
+export function fontFaceCss(face: FontFace, model: Model): string {
+    const lines = declarationLines(face.declarations, model);
+    return lines.length ? `@font-face {\n${lines.join('\n')}\n}` : '';
+}
+
+export function keyframesCss(keyframes: Keyframes, model: Model): string {
+    const frames = keyframes.frames
+        .filter(f => f.stops.length)
+        .map(f => `${f.stops.join(', ')} {\n${declarationLines(f.declarations, model).join('\n')}\n}`);
+    return `@keyframes ${keyframes.name} {\n${indent(frames.join('\n'), 1)}\n}`;
 }
 
 export function classCss(cls: ResolvedClass, model: Model): string {

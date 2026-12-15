@@ -363,6 +363,34 @@ for i in 0..5000 {
 
 When a problem is inside a function or a mixin body, it is checked with sample values for the parameters, and the message says which: `(checked with x = 1px)`. Problems in code that a loop or a mixin generates are reported once, at the line that produced them.
 
+## Global rules
+
+| Message | What to do |
+|:--|:--|
+| `".card" is the class "Card": style it in the class, so its checks and types apply.` | Move the declarations into the class. See [Global styles](global-styles.md). |
+| `"&" stands for the class in a nested rule, and a global rule has none: write the selector in full, like ":hover".` | Write the full selector. Inside a global rule, nested `&` rules work. |
+| `Variants belong to a class: global rules can't have them.` | Use a class for variants and fields. |
+
+## Animations and fonts
+
+| Message | What to do |
+|:--|:--|
+| `Keyframe "50" must be "from", "to" or a percentage like 50%.` | Write the stop as a percentage. |
+| `Keyframe "120%" must be between 0% and 100%.` | Keep stops between 0% and 100%. |
+| `"!important" is ignored in keyframes: remove it.` | Browsers ignore it there. |
+| `Unknown animation "fadeIm". Did you mean "fadeIn"?` (warning) | Fix the name, or ignore it if plain CSS declares the keyframes. See [Animations and fonts](animations-and-fonts.md). |
+| `Unknown @font-face descriptor "font-wieght". Did you mean "font-weight"?` | Fix the descriptor name. |
+| `Invalid value "fast" for "font-display" in @font-face.` | Use a value the descriptor accepts. |
+| `@font-face needs a "src": …` / `@font-face needs a "font-family": …` | Add the missing descriptor. |
+
+## Imports
+
+| Message | What to do |
+|:--|:--|
+| `Can't find "token.tss" next to this file. Did you mean "tokens.tss"?` | Fix the path, relative to the importing file. See [Imports](imports.md). |
+| `Import cycle: a.tss → b.tss → a.tss. …` | Move what the files share into a third file. |
+| `"Space" is already declared in "tokens.tss", which this file imports. Rename one of them.` | Names are shared across imported files. |
+
 ## Recommendations
 
 Warnings that suggest a token for a hard-coded design value. They never stop the build. See [Token recommendations](type-checking.md#token-recommendations).
