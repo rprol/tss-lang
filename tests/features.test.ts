@@ -142,6 +142,17 @@ describe('contracts', () => {
 tokens Space { sm: length = 4px; md: length = 8px; }
 interface Surface { background: Palette; padding: Space; border-radius: length; }
 `;
+    it('requires a token from the group, not only keywords', async () => {
+        const src = `
+interface Palette { surface: color; border: color; }
+default theme Light implements Palette { surface = white; border = #ddd; }
+interface Surface { background: Palette; border-color: Palette; }
+`;
+        expect(messages(await compile(src + 'class Card implements Surface { background: white; border-color: Palette.border; }')))
+            .toEqual(['background must use tokens from "Palette", not "white".']);
+        expect(messages(await compile(src + 'class Card implements Surface { background: Palette.surface; border-color: currentColor Palette.border; }'))).toEqual([]);
+    });
+
     it('accepts a class that follows the contract, including inherited declarations', async () => {
         const out = await css(SURFACE + `
 class Base { border-radius: 4px; }

@@ -8,7 +8,7 @@ import {
 import type { Diagnostic } from 'vscode-languageserver-types';
 import {
     type Declaration, type Interface, type InterfaceMember, type Stylesheet, type Theme, type TokenDef,
-    type TokenRef, type TssAstType, type Value,
+    type TokenRef, type TssAstType, type Value, type ValuePart,
     type MediaFeature, type MediaQuery, type NestedRule,
     isDeclaration, isIdent, isInterface, isMediaComma, isMediaFeature, isMediaRule, isMediaWord, isNestedRule, isInterfaceMember, isSeparator, isStyleClass, isTheme, isTokenGroup, isTokenRef, isTypeAlias
 } from './generated/ast.js';
@@ -301,12 +301,12 @@ function checkContracts(cls: ResolvedClass, model: Model, report: Report) {
             const where = own ? '' : ` (inherited from "${AstUtils.getContainerOfType(entry.decl, isStyleClass)?.name}")`;
             const group = member.type?.group?.ref;
             if (group) {
-                for (const part of entry.decl.value.parts) {
-                    // Keywords like `solid` are allowed next to the tokens.
-                    if (isSeparator(part) || isIdent(part)) continue;
-                    if (isTokenRef(part) && part.ref.ref && part.ref.ref.$container === group) continue;
-                    report(at, `${member.name} must use tokens from "${group.name}", not "${part.$cstNode?.text}"${where}.`, 'error', own ? 'value' : 'name');
-                    break;
+                const fromGroup = (part: ValuePart) => isTokenRef(part) && part.ref.ref?.$container === group;
+                // Keywords like `solid` are allowed next to the tokens, but not instead of them.
+                const wrong = entry.decl.value.parts.find(part => !isSeparator(part) && !isIdent(part) && !fromGroup(part))
+                    ?? (entry.decl.value.parts.some(fromGroup) ? undefined : entry.decl.value);
+                if (wrong) {
+                    report(at, `${member.name} must use tokens from "${group.name}", not "${wrong.$cstNode?.text}"${where}.`, 'error', own ? 'value' : 'name');
                 }
                 continue;
             }
