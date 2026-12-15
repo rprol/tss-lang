@@ -31,7 +31,7 @@ Snippets:
 | `class` | a class |
 | `classx` | a class that extends another |
 
-Until it is on the Marketplace, install the `.vsix` from the [GitHub releases](https://github.com/YOUR-GITHUB-USER/tss-lang/releases): in VS Code, open the Extensions view, choose **…** › **Install from VSIX…**, and pick `tss-language.vsix`. Or from a terminal:
+Until it is on the Marketplace, install the `.vsix` from the [GitHub releases](https://github.com/rprol/tss-lang/releases): in VS Code, open the Extensions view, choose **…** › **Install from VSIX…**, and pick `tss-language.vsix`. Or from a terminal:
 
 ```sh
 code --install-extension tss-language.vsix

@@ -2,32 +2,17 @@
 
 How to put TSS on GitHub, GitHub Pages and npm, and how to release new versions.
 
-## 1. Replace the placeholders
+## 1. Names and URLs
 
-The repository uses `YOUR-GITHUB-USER` and `YOUR NAME` in URLs, package metadata and the licenses. Replace them once (macOS `sed`; on Linux drop the `''` after `-i`):
+The package metadata, licenses and docs use the GitHub user `rprol` and the author name Rubén Prol. If the repository moves, replace `rprol` in the URLs (`grep -rn rprol --exclude-dir={node_modules,.git,out}`).
 
-```sh
-grep -rl --exclude-dir={node_modules,.git,out} -e 'YOUR-GITHUB-USER' -e 'YOUR NAME' . \
-  | xargs sed -i '' -e 's/YOUR-GITHUB-USER/your-user/g' -e 's/YOUR NAME/Your Name/g'
-```
+## 2. The GitHub repository
 
-Check the result with `git diff`, run `npm test`, and commit.
-
-## 2. Create the GitHub repository and push
-
-Create an **empty** repository named `tss-lang` on GitHub (no README, license or .gitignore), then:
-
-```sh
-git remote add origin https://github.com/your-user/tss-lang.git
-git branch -M main
-git push -u origin main
-```
-
-The `Tests` workflow runs on every push and pull request.
+The code lives at `git@github.com:rprol/tss-lang.git` (private), default branch `main`. The `Tests` workflow runs on every push to `main` and on every pull request.
 
 ## 3. Enable GitHub Pages
 
-In the repository: **Settings › Pages › Build and deployment**: source **Deploy from a branch**, branch `main`, folder `/docs`. The site appears at `https://your-user.github.io/tss-lang/` after a minute or two, with the live demo at `/tss-lang/demo/`. The `Documentation site` job in the `Tests` workflow builds it the same way on every push, so a page that would break the site fails there first.
+In the repository: **Settings › Pages › Build and deployment**: source **Deploy from a branch**, branch `main`, folder `/docs`. The site appears at `https://rprol.github.io/tss-lang/` after a minute or two (a private repository needs a paid GitHub plan for Pages), with the live demo at `/tss-lang/demo/`. The `Documentation site` job in the `Tests` workflow builds it the same way on every push, so a page that would break the site fails there first.
 
 To preview locally: `cd docs && bundle install && bundle exec jekyll serve`.
 

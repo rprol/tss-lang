@@ -1,9 +1,9 @@
 # TSS: Typed Style Sheets
 
-[![Tests](https://github.com/YOUR-GITHUB-USER/tss-lang/actions/workflows/test.yml/badge.svg)](https://github.com/YOUR-GITHUB-USER/tss-lang/actions/workflows/test.yml)
+[![Tests](https://github.com/rprol/tss-lang/actions/workflows/test.yml/badge.svg)](https://github.com/rprol/tss-lang/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/tss-lang.svg)](https://www.npmjs.com/package/tss-lang)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-informational.svg)](https://YOUR-GITHUB-USER.github.io/tss-lang/)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-informational.svg)](https://rprol.github.io/tss-lang/)
 
 TSS is a typed, object-oriented style language that compiles to plain CSS, the way TypeScript compiles to JavaScript. Tokens, themes, classes and variants have types; the compiler checks them, and they vanish from the output.
 
@@ -98,11 +98,11 @@ Requires Node.js 22 (22.22.2+), 24 (24.15.0+) or 26+.
 - **"Did you mean"** suggestions for every name.
 - **Editor support**: diagnostics as you type, hover information, go-to-definition and completion, in VS Code or any editor with a language server client.
 
-Read the [documentation](https://YOUR-GITHUB-USER.github.io/tss-lang/), or open [`examples/demo.tss`](examples/demo.tss) and [`examples/index.html`](examples/index.html) (`npm run example` compiles it).
+Read the [documentation](https://rprol.github.io/tss-lang/), or open [`examples/demo.tss`](examples/demo.tss) and [`examples/index.html`](examples/index.html) (`npm run example` compiles it).
 
 ## Editor
 
-- **VS Code**: install `tss-language.vsix` from the [releases](https://github.com/YOUR-GITHUB-USER/tss-lang/releases).
+- **VS Code**: install `tss-language.vsix` from the [releases](https://github.com/rprol/tss-lang/releases).
 - **Other editors**: run `tss-language-server --stdio` (in the `tss-lang` package) as the language server for `*.tss` files.
 
 ## API

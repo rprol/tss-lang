@@ -87,4 +87,4 @@ TSS is at version 0.x: the language can still change between minor versions, and
 
 ## How do I report a bug or ask for a feature?
 
-Open an issue on [GitHub](https://github.com/YOUR-GITHUB-USER/tss-lang/issues), with the TSS source, what you expected and what happened. Contributions are welcome: see [CONTRIBUTING.md](https://github.com/YOUR-GITHUB-USER/tss-lang/blob/main/CONTRIBUTING.md).
+Open an issue on [GitHub](https://github.com/rprol/tss-lang/issues), with the TSS source, what you expected and what happened. Contributions are welcome: see [CONTRIBUTING.md](https://github.com/rprol/tss-lang/blob/main/CONTRIBUTING.md).

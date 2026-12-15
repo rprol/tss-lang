@@ -91,7 +91,7 @@ npm install --save-dev tss-lang
 npx tssc styles.tss
 ```
 
-See the [live demo](demo/index.html): a themed page styled only by [`demo.tss`](https://github.com/YOUR-GITHUB-USER/tss-lang/blob/main/examples/demo.tss), compiled with zero warnings.
+See the [live demo](demo/index.html): a themed page styled only by [`demo.tss`](https://github.com/rprol/tss-lang/blob/main/examples/demo.tss), compiled with zero warnings.
 
 ## Next steps
 

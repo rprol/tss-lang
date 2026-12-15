@@ -445,6 +445,6 @@ document.documentElement.dataset.theme = 'dark';
 
 ## Where next
 
-- The full [demo source](https://github.com/YOUR-GITHUB-USER/tss-lang/blob/main/examples/demo.tss) adds a type scale with a `rem()` function, badges with tone variants, and links with an animated arrow.
+- The full [demo source](https://github.com/rprol/tss-lang/blob/main/examples/demo.tss) adds a type scale with a `rem()` function, badges with tone variants, and links with an animated arrow.
 - The [Language](language.md) pages cover every feature in depth.
 - [Diagnostics](diagnostics.md) lists every error and warning, and how to fix each one.

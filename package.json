@@ -13,16 +13,16 @@
     "langium",
     "tss"
   ],
-  "homepage": "https://YOUR-GITHUB-USER.github.io/tss-lang/",
+  "homepage": "https://rprol.github.io/tss-lang/",
   "bugs": {
-    "url": "https://github.com/YOUR-GITHUB-USER/tss-lang/issues"
+    "url": "https://github.com/rprol/tss-lang/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YOUR-GITHUB-USER/tss-lang.git"
+    "url": "git+https://github.com/rprol/tss-lang.git"
   },
   "license": "MIT",
-  "author": "YOUR NAME",
+  "author": "Rubén Prol",
   "type": "module",
   "main": "out/index.js",
   "types": "out/index.d.ts",

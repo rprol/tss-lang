@@ -3,15 +3,15 @@
   "displayName": "TSS (Typed Style Sheets)",
   "description": "Syntax highlighting, diagnostics, go-to-definition and completion for TSS, a typed style language that compiles to CSS.",
   "version": "0.4.0",
-  "publisher": "YOUR-GITHUB-USER",
+  "publisher": "rprol",
   "license": "MIT",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR-GITHUB-USER/tss-lang.git",
+    "url": "https://github.com/rprol/tss-lang.git",
     "directory": "editors/vscode"
   },
-  "homepage": "https://YOUR-GITHUB-USER.github.io/tss-lang/",
+  "homepage": "https://rprol.github.io/tss-lang/",
   "engines": {
     "vscode": "^1.91.0"
   },

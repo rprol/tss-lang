@@ -1,6 +1,6 @@
 # TSS for Visual Studio Code
 
-Language support for [TSS (Typed Style Sheets)](https://YOUR-GITHUB-USER.github.io/tss-lang/), a typed, object-oriented style language that compiles to plain CSS.
+Language support for [TSS (Typed Style Sheets)](https://rprol.github.io/tss-lang/), a typed, object-oriented style language that compiles to plain CSS.
 
 ## Features
 

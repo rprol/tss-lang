@@ -1,6 +1,6 @@
 title: TSS
 description: Typed Style Sheets — a typed, object-oriented style language that compiles to plain CSS.
-url: https://YOUR-GITHUB-USER.github.io
+url: https://rprol.github.io
 baseurl: /tss-lang
 lang: en
 
@@ -32,13 +32,13 @@ enable_copy_code_button: true
 heading_anchors: true
 
 aux_links:
-  "GitHub": "https://github.com/YOUR-GITHUB-USER/tss-lang"
+  "GitHub": "https://github.com/rprol/tss-lang"
   "npm": "https://www.npmjs.com/package/tss-lang"
 aux_links_new_tab: true
 
 nav_external_links:
   - title: Live demo
-    url: https://YOUR-GITHUB-USER.github.io/tss-lang/demo/
+    url: https://rprol.github.io/tss-lang/demo/
     hide_icon: false
     opens_in_new_tab: true
 
@@ -49,7 +49,7 @@ last_edit_timestamp: false
 
 gh_edit_link: true
 gh_edit_link_text: "Edit this page on GitHub"
-gh_edit_repository: "https://github.com/YOUR-GITHUB-USER/tss-lang"
+gh_edit_repository: "https://github.com/rprol/tss-lang"
 gh_edit_branch: "main"
 gh_edit_source: docs
 gh_edit_view_mode: "edit"

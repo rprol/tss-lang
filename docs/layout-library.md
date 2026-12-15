@@ -163,4 +163,4 @@ class Toolbar {
 4:7 error Unknown mixin "stak". Did you mean "stack"?
 ```
 
-The library's source is in [`src/language/builtins.ts`](https://github.com/YOUR-GITHUB-USER/tss-lang/blob/main/src/language/builtins.ts).
+The library's source is in [`src/language/builtins.ts`](https://github.com/rprol/tss-lang/blob/main/src/language/builtins.ts).
