@@ -46,7 +46,7 @@ function themeLines(theme: Theme, iface: Interface, model: Model): string[] {
         .map(m => `  ${customProperty(iface.name, m.name)}: ${model.evaluator.lenientValueText(m.value)};`);
 }
 
-function classCss(cls: ResolvedClass, model: Model): string {
+export function classCss(cls: ResolvedClass, model: Model): string {
     const body = printRules([...cls.rules.values(), ...cls.variantRules.values()], 0, cls, model);
     if (!body) return '';
     const header = cls.parent ? `/* extends ${cls.parent.name} */\n` : '';

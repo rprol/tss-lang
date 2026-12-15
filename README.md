@@ -93,7 +93,7 @@ Requires Node.js 22 (22.22.2+), 24 (24.15.0+) or 26+.
 - **Token recommendations** for hard-coded colors, spacing, radii, typography, motion and depth.
 - **Programming**: `let`, typed functions, mixins and loops that generate classes.
 - **"Did you mean"** suggestions for every name.
-- **Editor support**: a language server and a VS Code extension.
+- **Editor support**: diagnostics as you type, hover information, go-to-definition and completion, in VS Code or any editor with a language server client.
 
 Read the [documentation](https://YOUR-GITHUB-USER.github.io/tss-lang/), or open [`examples/demo.tss`](examples/demo.tss) and [`examples/index.html`](examples/index.html) (`npm run example` compiles it).
 

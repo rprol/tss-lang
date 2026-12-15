@@ -82,7 +82,7 @@ class Button {
 - **States, nesting and `@media`**, flattened to plain CSS, with checked selectors and media queries.
 - **Token recommendations**: hard-coded colors, spacing, radii, type, motion and depth are flagged.
 - **Programming**: `let`, functions, mixins and loops that generate classes.
-- **Editor support**: a language server with diagnostics, go-to-definition and completion, and a VS Code extension.
+- **Editor support**: a language server with diagnostics, hover information, go-to-definition and completion, and a VS Code extension.
 
 ## Try it
 

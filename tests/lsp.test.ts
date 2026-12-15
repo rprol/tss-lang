@@ -10,6 +10,9 @@ theme Light implements Palette { bg = white; }
 class Base { padding: Theme.space; }
 class Card extends Base { background: Palette.bg; colour: red;
   margin: Theme. ; }
+tokens Space: length { sm = 4px; md = Space.sm * 2; }
+dark theme Dark implements Palette { bg = black; }
+class Box extends Base { margin: Space.md; }
 `;
 const uri = 'file:///virtual/test.tss';
 
@@ -48,6 +51,29 @@ describe('language server', () => {
 
     it('goes to the definition of a parent class', async () => {
         expect(await definition(4, 20)).toEqual({ line: 3, character: 6 });
+    });
+
+    const hover = async (line: number, character: number): Promise<string | undefined> => {
+        const result = await client.request('textDocument/hover', { textDocument: { uri }, position: { line, character } });
+        return result?.contents?.value;
+    };
+
+    it('shows a token\'s type and computed value on hover', async () => {
+        expect(await hover(8, 35)).toBe('**Space.md**: length\n\n`Space.sm * 2` → `8px`');
+        expect(await hover(0, 16)).toBe('**Theme.space**: length\n\n`8px`');
+    });
+
+    it('shows a theme member\'s value in each theme on hover', async () => {
+        const text = await hover(4, 47);
+        expect(text).toContain('**Palette.bg**: color, compiled to `var(--palette-bg)`');
+        expect(text).toContain('| Light (default) | `white` |');
+        expect(text).toContain('| Dark (dark) | `black` |');
+    });
+
+    it('shows a class\'s compiled CSS on hover', async () => {
+        const text = await hover(8, 7);
+        expect(text).toContain('class **Box** → `.box`, extends Base');
+        expect(text).toContain('```css\n/* extends Base */\n.box {\n  padding: 8px;\n  margin: 8px;\n}\n```');
     });
 
     it('completes qualified token names', async () => {

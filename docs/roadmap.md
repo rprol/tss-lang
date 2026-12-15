@@ -28,7 +28,3 @@ class Gallery { use masonry(3); }
 ## Data fields
 
 Typed data passed from markup, for values that are not variants (`data-progress` as a percentage, for example), with types in the `.d.ts`.
-
-## Hover information
-
-Show a token's value and type, a theme member's values in each theme, and a class's merged declarations when hovering in the editor.

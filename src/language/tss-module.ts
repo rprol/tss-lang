@@ -10,6 +10,7 @@ import { TssGeneratedModule, TssGeneratedSharedModule, TssLanguageMetaData } fro
 import { TssScopeComputation } from './tss-scope.js';
 import { TssLinker } from './tss-linker.js';
 import { registerValidationChecks, TssDocumentValidator } from './tss-validator.js';
+import { TssHoverProvider } from './tss-hover.js';
 
 export type TssServices = LangiumServices;
 
@@ -26,6 +27,9 @@ export const TssModule: Module<TssServices, PartialLangiumServices> = {
     },
     validation: {
         DocumentValidator: services => new TssDocumentValidator(services)
+    },
+    lsp: {
+        HoverProvider: services => new TssHoverProvider(services)
     }
 };
 
