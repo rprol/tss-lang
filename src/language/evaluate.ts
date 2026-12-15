@@ -4,8 +4,8 @@
  */
 import type { AstNode } from 'langium';
 import {
-    type Stylesheet, type TokenDef, type Value, type ValuePart, type ValueSymbol,
-    isColorLit, isInterfaceMember, isFunctionCall, isIdent, isNumberLit, isOperator, isSeparator, isStringLit, isTokenRef
+    type MediaQuery, type Stylesheet, type TokenDef, type Value, type ValuePart, type ValueSymbol,
+    isColorLit, isInterfaceMember, isMediaComma, isMediaFeature, isMediaWord, isFunctionCall, isIdent, isNumberLit, isOperator, isSeparator, isStringLit, isTokenRef
 } from './generated/ast.js';
 import { customProperty, type PrimitiveType, type TssValue, num, render, sampleOf, text } from './types.js';
 
@@ -131,6 +131,37 @@ export class Evaluator {
             return this.valueText(value, env, options);
         } catch (e) {
             if (e instanceof EvalError) return value.$cstNode?.text ?? '';
+            throw e;
+        }
+    }
+
+    /** The CSS text of a media query, with tokens replaced by their values. */
+    mediaText(query: MediaQuery, env: Env = EMPTY_ENV, options: EvalOptions = {}): string {
+        let out = '';
+        for (const part of query.parts) {
+            if (isMediaComma(part)) {
+                out += ',';
+                continue;
+            }
+            let piece = '';
+            if (isMediaWord(part)) piece = part.word;
+            else if (isMediaFeature(part)) {
+                if (!part.op || !part.value) piece = `(${part.name})`;
+                else {
+                    const value = this.valueText(part.value, env, options);
+                    piece = part.op === ':' ? `(${part.name}: ${value})` : `(${part.name} ${part.op} ${value})`;
+                }
+            }
+            out += (out ? ' ' : '') + piece;
+        }
+        return out;
+    }
+
+    lenientMediaText(query: MediaQuery, env: Env = EMPTY_ENV): string {
+        try {
+            return this.mediaText(query, env);
+        } catch (e) {
+            if (e instanceof EvalError) return (query.$cstNode?.text ?? '').replace(/\s+/g, ' ');
             throw e;
         }
     }

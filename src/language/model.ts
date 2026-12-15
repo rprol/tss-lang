@@ -5,9 +5,10 @@
 import type { AstNode } from 'langium';
 import {
     type ClassMember, type Declaration, type Interface, type StyleClass, type Stylesheet, type Theme,
-    type VariantAxis, type VariantCase, type Variants,
-    isDeclaration, isStyleClass, isTheme, isVariants
+    type NestedRule, type VariantAxis, type VariantCase, type Variants,
+    isDeclaration, isMediaRule, isNestedRule, isStyleClass, isTheme, isVariants
 } from './generated/ast.js';
+import { GrammarUtils } from 'langium';
 import { type Env, EMPTY_ENV, Evaluator } from './evaluate.js';
 import { didYouMean, kebab } from './types.js';
 
@@ -125,6 +126,14 @@ export interface Context {
     reportAt?: AstNode;
     /** Variants may only appear directly in the class body. */
     nested?: boolean;
+    /** The nested rule, media rule or variant case that opened this context. */
+    node?: AstNode;
+}
+
+/** The selectors of a nested rule, as written (whitespace collapsed). */
+export function selectorTexts(rule: NestedRule): string[] {
+    const nodes = GrammarUtils.findNodesForProperty(rule.$cstNode, 'selectors');
+    return nodes.map(n => normalizeSelector(n.text));
 }
 
 export const ruleKey = (media: string[], selectors: string[]) => media.join('\u0001') + '\u0000' + selectors.join(', ');
@@ -213,7 +222,7 @@ export class Model {
         const key = ruleKey(ctx.media, ctx.selectors);
         let rule = ctx.rules.get(key);
         if (!rule) {
-            rule = { media: ctx.media, selectors: ctx.selectors, decls: new Map(), node };
+            rule = { media: ctx.media, selectors: ctx.selectors, decls: new Map(), node: ctx.node ?? node };
             ctx.rules.set(key, rule);
         }
         return rule;
@@ -232,6 +241,13 @@ export class Model {
                     continue;
                 }
                 this.addVariants(cls, member, ctx.env);
+            } else if (isNestedRule(member)) {
+                const selectors = composeSelectors(ctx.selectors, selectorTexts(member));
+                this.addMembers(cls, member.members, { ...ctx, selectors, nested: true, node: member });
+            } else if (isMediaRule(member)) {
+                if (!member.query) continue;
+                const media = [...ctx.media, this.evaluator.lenientMediaText(member.query, ctx.env)];
+                this.addMembers(cls, member.members, { ...ctx, media, nested: true, node: member });
             }
         }
     }
@@ -319,7 +335,7 @@ export class Model {
             for (const option of axis.options) {
                 const selectors = caseSelectors(axis.attribute, option, option === axis.default);
                 for (const c of axis.cases.filter(c => c.name === option)) {
-                    this.addMembers(cls, c.node.members, { selectors, media: [], env: c.env, rules: cls.variantRules, nested: true });
+                    this.addMembers(cls, c.node.members, { selectors, media: [], env: c.env, rules: cls.variantRules, nested: true, node: c.node });
                 }
             }
         }

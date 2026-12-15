@@ -1,0 +1,27 @@
+// Milestone 3 mistakes: states, nesting and media queries.
+
+tokens Breakpoint { md: length = 768px; }
+tokens Motion { fast: time = 150ms; }
+interface Palette { bg: color; }
+theme Light implements Palette { bg = white; }
+
+class Button {
+  color: black;
+  &::hover { color: red; }                  // error: a pseudo-class with two colons
+  &:selection { color: red; }               // error: a pseudo-element with one colon
+  &:hovr { color: red; }                    // error: unknown pseudo-class
+  &::befor { content: ""; }                 // error: unknown pseudo-element
+  &::after { color: red; }                  // warning: no content, so it won't show
+  & > > .icon { color: red; }               // error: two combinators in a row
+
+  @media (widht >= Breakpoint.md) { color: red; }       // error: unknown feature
+  @media (min-width: Motion.fast) { color: red; }       // error: a time is not a length
+  @media (min-width: 12s) { color: red; }               // error: not a length
+  @media (min-hover: hover) { color: red; }             // error: hover has no range
+  @media (hover >= hover) { color: red; }               // error: no range operators
+  @media (prefers-color-scheme: darkk) { color: red; }  // error: unknown keyword
+  @media (min-width) { color: red; }                    // error: needs a value
+  @media (width >= Palette.bg) { color: red; }          // error: CSS variables don't work
+  @media scren and (width >= 1px) { color: red; }       // error: unknown media type
+  @media (width >= 1px) (height >= 1px) { color: red; } // error: missing "and"
+}

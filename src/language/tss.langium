@@ -51,7 +51,42 @@ StyleClass:
     '{' members+=ClassMember* '}';
 
 ClassMember:
-    Declaration | Variants;
+    Declaration | Variants | NestedRule | MediaRule;
+
+// ---------------------------------------------------------------- states and nesting
+
+// The selector text is read from the CST, where whitespace is kept (`& .x` is not `&.x`).
+NestedRule:
+    selectors+=Selector (',' selectors+=Selector)* '{' members+=ClassMember* '}';
+
+Selector returns string:
+    '&' SelectorPart*;
+
+SelectorPart returns string:
+    '&' | '.' | ':' | '::' | '>' | '+' | '~' | '*' | '|' | '-' | '[' | ']'
+    | '=' | '^=' | '$=' | '*=' | '~=' | '|='
+    | Name | DIMENSION | QUOTED
+    | '(' (SelectorPart | ',')* ')';
+
+// ---------------------------------------------------------------- media
+
+MediaRule:
+    '@media' query=MediaQuery '{' members+=ClassMember* '}';
+
+MediaQuery:
+    parts+=MediaPart+;
+
+MediaPart:
+    MediaFeature | MediaWord | MediaComma;
+
+MediaFeature:
+    '(' name=Name (op=(':' | '>=' | '<=' | '>' | '<' | '=') value=Value)? ')';
+
+MediaWord:
+    word=Name;
+
+MediaComma:
+    {infer MediaComma} ',';
 
 // ---------------------------------------------------------------- variants
 

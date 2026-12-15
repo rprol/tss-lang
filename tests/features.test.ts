@@ -188,3 +188,94 @@ class Button {
         expect(result.dts).toContain('export interface ButtonData {\n  "data-size"?: Size;\n  "data-shape"?: "rounded" | "pill";\n}');
     });
 });
+
+describe('states and nesting', () => {
+    it('composes selectors from the CST, keeping whitespace meaningful', async () => {
+        const out = await css('class B { & .d { color: red; } &.c { color: blue; } & > .icon { color: green; } }');
+        expect(out).toContain('.b .d {');
+        expect(out).toContain('.b.c {');
+        expect(out).toContain('.b > .icon {');
+    });
+
+    it('composes comma lists as a cross product and flattens', async () => {
+        const out = await css('class B { &:hover, &:focus { & .x, & .y { color: red; } } }');
+        expect(out).toContain('.b:hover .x, .b:hover .y, .b:focus .x, .b:focus .y {\n  color: red;\n}');
+    });
+
+    it('merges bodies through inheritance by selector', async () => {
+        const out = await css('class A { &:hover { color: red; background: blue; } } class B extends A { &:hover { color: green; } }');
+        expect(out).toContain('.b:hover {\n  color: green;\n  background: blue;\n}');
+    });
+
+    it('checks pseudo names and colons', async () => {
+        expect(messages(await compile('class B { &::hover { color: red; } }'))).toEqual(['"hover" is a pseudo-class: write ":hover" with one colon.']);
+        expect(messages(await compile('class B { &:selection { color: red; } }'))).toEqual(['"selection" is a pseudo-element: write "::selection" with two colons.']);
+        expect(messages(await compile('class B { &:hovr { color: red; } }'))).toEqual(['Unknown pseudo-class ":hovr". Did you mean ":hover"?']);
+    });
+
+    it('accepts legacy pseudo-elements, vendor prefixes and pseudo names inside quotes or brackets', async () => {
+        const result = await compile('class B { &:before { content: ""; } &::-webkit-scrollbar { width: 4px; } &[title=":foo"] { color: red; } &:not([data-x]) { color: red; } }');
+        expect(diag(result)).toEqual([]);
+    });
+
+    it('warns when ::before has no content in the class chain', async () => {
+        expect(messages(await compile('class B { &::before { color: red; } }')))
+            .toEqual(['"::before" has no "content" in "B", so it won\'t show. Add content: "";']);
+        expect(diag(await compile('class A { &::before { content: ""; } } class B extends A { &::before { color: red; } }'))).toEqual([]);
+        expect(diag(await compile('class B { &::before { content: ""; } &:hover::before { color: red; } }'))).toEqual([]);
+    });
+});
+
+describe('media', () => {
+    it('prints plain rules first, then one block per query, and keeps nested media nested', async () => {
+        const out = await css(`tokens Bp { md: length = 768px; }
+class B {
+  @media (width >= Bp.md) { color: red; &:hover { color: blue; } @media (hover: hover) { color: green; } }
+  color: black;
+  @media (width >= Bp.md) { background: white; }
+}`);
+        expect(out).toBe(`.b {
+  color: black;
+}
+
+@media (width >= 768px) {
+  .b {
+    color: red;
+    background: white;
+  }
+
+  .b:hover {
+    color: blue;
+  }
+
+  @media (hover: hover) {
+    .b {
+      color: green;
+    }
+  }
+}
+`);
+    });
+
+    it('checks features, values and operators', async () => {
+        const check = async (q: string) => messages(await compile(`tokens T { t: time = 1s; } class B { @media ${q} { color: red; } }`));
+        expect(await check('(widht >= 1px)')).toEqual(['Unknown media feature "widht". Did you mean "width"?']);
+        expect(await check('(min-width: T.t)')).toEqual(['min-width needs a length, but T.t is a time.']);
+        expect(await check('(min-hover: hover)')).toEqual(['"min-hover" is not allowed: "hover" is not a range feature. Use "(hover: …)".']);
+        expect(await check('(hover >= hover)')).toEqual(['"hover" can\'t use ">=": it is not a range feature. Write "(hover: hover)".']);
+        expect(await check('(min-width)')).toEqual(['"min-width" needs a value, like "(min-width: 600px)".']);
+        expect(await check('(prefers-reduced-motion: reduc)')).toEqual(['Unknown value "reduc" for "prefers-reduced-motion". Did you mean "reduce"?']);
+        expect(await check('scren')).toEqual(['Unknown media type "scren". Did you mean "screen"?']);
+    });
+
+    it('accepts valid queries', async () => {
+        for (const q of ['screen and (min-width: 400px), print', 'not print', '(orientation: landscape)', '(aspect-ratio: 16/9)', '(resolution >= 2dppx)', '(width >= 1px) and (height <= 2px)', 'only screen']) {
+            expect(diag(await compile(`class B { @media ${q} { color: red; } }`)), q).toEqual([]);
+        }
+    });
+
+    it('rejects CSS variables in media queries', async () => {
+        expect(messages(await compile('interface P { w: length; } theme T implements P { w = 1px; } class B { @media (width >= P.w) { color: red; } }')))
+            .toEqual(['Media queries can\'t use CSS variables, so "P.w" won\'t work here. Use a token.']);
+    });
+});
