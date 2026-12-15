@@ -27,7 +27,7 @@ The `Tests` workflow runs on every push and pull request.
 
 ## 3. Enable GitHub Pages
 
-In the repository: **Settings › Pages › Build and deployment**: source **Deploy from a branch**, branch `main`, folder `/docs`. The site appears at `https://your-user.github.io/tss-lang/` after a minute or two.
+In the repository: **Settings › Pages › Build and deployment**: source **Deploy from a branch**, branch `main`, folder `/docs`. The site appears at `https://your-user.github.io/tss-lang/` after a minute or two, with the live demo at `/tss-lang/demo/`. The `Documentation site` job in the `Tests` workflow builds it the same way on every push, so a page that would break the site fails there first.
 
 To preview locally: `cd docs && bundle install && bundle exec jekyll serve`.
 

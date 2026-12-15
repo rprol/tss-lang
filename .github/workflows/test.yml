@@ -66,3 +66,14 @@ jobs:
         with:
           name: tss-language.vsix
           path: editors/vscode/tss-language.vsix
+
+  docs-site:
+    # Builds docs/ with the same builder GitHub Pages uses, so a broken page fails here first.
+    name: Documentation site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site

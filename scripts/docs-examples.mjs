@@ -7,11 +7,13 @@
  * (diagnostics as `line:col severity message`) or a ```ts block (the .d.ts).
  * With --write, the expected outputs are filled in or updated.
  *
- * Also checks that every relative link and #anchor in the docs resolves.
+ * Also checks that every relative link and #anchor in the docs resolves, and
+ * that the generated pages are up to date: docs/changelog.md (from
+ * CHANGELOG.md) and the live demo in docs/demo/ (from examples/).
  *
  * Usage: node scripts/docs-examples.mjs [--write]   (after `npm run build`)
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -123,10 +125,46 @@ function checkLinks(file) {
     return problems;
 }
 
+const CHANGELOG_FRONT_MATTER = `---
+title: Changelog
+parent: Reference
+nav_order: 3
+---
+
+<!-- Generated from CHANGELOG.md by \`npm run docs:update\`. Edit that file instead. -->
+
+`;
+
+/** Pages generated from other files in the repository: path → content. */
+async function generatedPages(compileString) {
+    const demo = await compileString(readFileSync(join(root, 'examples/demo.tss'), 'utf8'), 'demo.tss');
+    if (!demo.css) throw new Error('examples/demo.tss has errors; fix them first.');
+    return new Map([
+        ['docs/changelog.md', CHANGELOG_FRONT_MATTER + readFileSync(join(root, 'CHANGELOG.md'), 'utf8')],
+        ['docs/demo/index.html', readFileSync(join(root, 'examples/index.html'), 'utf8')],
+        ['docs/demo/demo.css', demo.css]
+    ]);
+}
+
+function syncGenerated(pages, write) {
+    const problems = [];
+    for (const [path, content] of pages) {
+        const file = join(root, path);
+        if (existsSync(file) && readFileSync(file, 'utf8') === content) continue;
+        if (write) {
+            mkdirSync(dirname(file), { recursive: true });
+            writeFileSync(file, content);
+        } else {
+            problems.push(`${path} is out of date. Run npm run docs:update.`);
+        }
+    }
+    return problems;
+}
+
 export async function checkDocs({ write = false } = {}) {
     const { compileString } = await import(join(root, 'out/index.js'));
+    const problems = syncGenerated(await generatedPages(compileString), write);
     const files = readdirSync(docsDir).filter(f => f.endsWith('.md')).map(f => join(docsDir, f));
-    const problems = [];
     let examples = 0;
     for (const file of files) {
         examples += readFileSync(file, 'utf8').split('\n').filter(l => CHECK.test(l)).length;

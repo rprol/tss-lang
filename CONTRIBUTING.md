@@ -70,6 +70,27 @@ npm run docs:check    # what the tests run
 
 Read the updated outputs before committing: they are what readers will trust. Relative links and `#anchors` are checked too. In Markdown tables, use double-backtick code spans for code that contains backticks, and `<code>…&#124;…</code>` for pipes.
 
+Some pages are generated, and `docs:update` rewrites them; edit their sources instead:
+
+| Generated | From |
+|:--|:--|
+| `docs/changelog.md` | `CHANGELOG.md` |
+| `docs/demo/index.html`, `docs/demo/demo.css` | `examples/index.html`, `examples/demo.tss` |
+
+Pages are grouped in the sidebar with `parent:` and ordered with `nav_order:` in their front matter. Theme overrides go in `docs/_sass/custom/custom.scss`.
+
+To preview the site exactly as GitHub Pages builds it (needs Docker):
+
+```sh
+docker run --rm -v "$PWD/docs:/github/workspace/docs:ro" -v "$PWD/_site:/github/workspace/_site" \
+  -w /github/workspace -e GITHUB_WORKSPACE=/github/workspace -e INPUT_SOURCE=./docs -e INPUT_DESTINATION=./_site \
+  ghcr.io/actions/jekyll-build-pages:v1.0.13
+mkdir -p .preview && ln -sfn "$PWD/_site" .preview/tss-lang
+python3 -m http.server -d .preview   # open http://localhost:8000/tss-lang/
+```
+
+Or with Ruby 3: `cd docs && bundle install && bundle exec jekyll serve`. The CI job `Documentation site` runs the same build on every push.
+
 ## Changing the grammar
 
 1. Edit `src/language/tss.langium`, then `npm run build` (it runs `langium generate`).

@@ -1,6 +1,7 @@
 ---
 title: Themes and contracts
-nav_order: 5
+parent: Language
+nav_order: 3
 ---
 
 # Themes and contracts

@@ -1,6 +1,7 @@
 ---
 title: Tokens and classes
-nav_order: 3
+parent: Language
+nav_order: 1
 ---
 
 # Tokens and classes

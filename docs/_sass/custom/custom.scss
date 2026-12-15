@@ -1,0 +1,6 @@
+// TSS examples are highlighted with the SCSS lexer, which flags TSS-only
+// syntax (`tokens Space`, `function`) as errors. Show those as plain code.
+.highlight .err {
+  color: inherit;
+  background-color: transparent;
+}

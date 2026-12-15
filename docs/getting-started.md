@@ -19,7 +19,7 @@ Create `styles.tss`, then compile it with `npx tssc styles.tss`. This writes `st
 
 <!-- check -->
 ```scss
-tokens Space { sm: length = 8px; }
+tokens Space: length { sm = 8px; }
 
 interface Palette { bg: color; text: color; }
 default theme Light implements Palette { bg = white; text = #111; }
@@ -60,14 +60,6 @@ Use the classes in HTML as usual. Class names are kebab-cased: `Card` becomes `.
 
 ## The command line
 
-```text
-tssc <file.tss> [-o out.css] [--check] [--dts]
-
-  -o, --out <file>  write the CSS to <file> (default: <file>.css next to the input)
-  --check           only check the file, write nothing
-  --dts             also write <file>.tss.d.ts with class, theme and variant types
-```
-
 `tssc` prints every error and warning with its position and the source line, and exits with code 1 when there are errors. Warnings, like [token recommendations](type-checking.md#token-recommendations), never stop the build.
 
 ```text
@@ -86,6 +78,8 @@ Add it to your `package.json` scripts:
 }
 ```
 
+Every option, exit codes and CI use are on the [Command line](command-line.md) page.
+
 ## Types for your markup
 
 With `--dts`, `tssc` also writes `styles.tss.d.ts`: the class names, the theme names and the data attributes of [variants](variants.md), so TypeScript can check your components.
@@ -96,5 +90,6 @@ Install the VS Code extension for highlighting, diagnostics as you type, go-to-d
 
 ## Next
 
-- [Tokens and classes](tokens-and-classes.md)
-- [Type checking](type-checking.md)
+- [Tutorial](tutorial.md): build a small design system step by step.
+- [Tokens and classes](tokens-and-classes.md): the core of the language.
+- [Type checking](type-checking.md): what the compiler checks.

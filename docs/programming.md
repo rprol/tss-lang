@@ -1,6 +1,7 @@
 ---
 title: Programming
-nav_order: 8
+parent: Language
+nav_order: 6
 ---
 
 # Programming

@@ -1,6 +1,7 @@
 ---
 title: Variants
-nav_order: 6
+parent: Language
+nav_order: 4
 ---
 
 # Variants

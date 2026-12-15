@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TSS demo</title>
+  <!-- demo.css is generated: run `npm run example` first. -->
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body class="page">
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1 class="title">Typed Style Sheets</h1>
+        <p class="muted">This page is styled only by <code>demo.tss</code>, compiled to plain CSS.</p>
+      </div>
+      <button class="theme-toggle" data-size="sm" type="button" id="theme-toggle" aria-pressed="false">Dark theme</button>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <h2 class="card-title">Buttons</h2>
+        <div class="stack">
+          <div class="row">
+            <button class="button" data-size="sm" type="button">Small</button>
+            <button class="button" type="button">Default</button>
+            <button class="button" data-size="lg" type="button">Large</button>
+          </div>
+          <div class="row">
+            <button class="danger-button" type="button">Delete</button>
+            <button class="ghost-button" type="button">Cancel</button>
+            <button class="button" type="button" disabled>Disabled</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2 class="card-title">Badges</h2>
+        <div class="row">
+          <span class="badge">Neutral</span>
+          <span class="badge" data-tone="success">Success</span>
+          <span class="badge" data-tone="warning">Warning</span>
+          <span class="badge" data-tone="danger">Danger</span>
+        </div>
+        <p class="muted"><a class="more" href="https://YOUR-GITHUB-USER.github.io/tss-lang/">Read the docs</a></p>
+      </article>
+
+      <article class="card">
+        <h2 class="card-title">Palette</h2>
+        <div class="row">
+          <div class="swatch-bg" title="bg"></div>
+          <div class="swatch-surface" title="surface"></div>
+          <div class="swatch-text" title="text"></div>
+          <div class="swatch-muted" title="muted"></div>
+          <div class="swatch-border" title="border"></div>
+          <div class="swatch-accent" title="accent"></div>
+          <div class="swatch-on-accent" title="onAccent"></div>
+          <div class="swatch-danger" title="danger"></div>
+          <div class="swatch-success" title="success"></div>
+          <div class="swatch-warning" title="warning"></div>
+          <div class="swatch-focus" title="focus"></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const toggle = document.getElementById('theme-toggle');
+    toggle.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      toggle.textContent = dark ? 'Light theme' : 'Dark theme';
+      toggle.setAttribute('aria-pressed', String(dark));
+    });
+  </script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 ---
 title: States and media
-nav_order: 7
+parent: Language
+nav_order: 5
 ---
 
 # States, nesting and media queries

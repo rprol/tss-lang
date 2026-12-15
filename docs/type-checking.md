@@ -1,6 +1,7 @@
 ---
 title: Type checking
-nav_order: 4
+parent: Language
+nav_order: 2
 ---
 
 # Type checking

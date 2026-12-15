@@ -7,11 +7,16 @@ nav_order: 1
 # TSS: Typed Style Sheets
 
 TSS is a typed, object-oriented style language that compiles to plain CSS, the way TypeScript compiles to JavaScript. Design tokens, themes, classes and variants have types; the compiler checks them and they disappear from the output.
+{: .fs-6 .fw-300 }
+
+[Get started](getting-started.md){: .btn .btn-primary .fs-5 .mb-4 .mb-md-0 .mr-2 }
+[Tutorial](tutorial.md){: .btn .fs-5 .mb-4 .mb-md-0 .mr-2 }
+[Live demo](demo/index.html){: .btn .fs-5 .mb-4 .mb-md-0 }
 
 <!-- check -->
 ```scss
-tokens Space { sm: length = 4px; md: length = 8px; }
-tokens Palette { accent: color = #2563eb; }
+tokens Space: length { sm = 4px; md = 8px; }
+tokens Palette: color { accent = #2563eb; }
 
 class Button {
   padding: Space.sm Space.md * 2;
@@ -51,8 +56,8 @@ Mistakes are caught before they reach a browser, with plain messages that name t
 
 <!-- check -->
 ```scss
-tokens Space { sm: length = 4px; }
-tokens Palette { accent: color = #2563eb; }
+tokens Space: length { sm = 4px; }
+tokens Palette: color { accent = #2563eb; }
 
 class Button {
   colour: Palette.accent;
@@ -79,8 +84,22 @@ class Button {
 - **Programming**: `let`, functions, mixins and loops that generate classes.
 - **Editor support**: a language server with diagnostics, go-to-definition and completion, and a VS Code extension.
 
+## Try it
+
+```sh
+npm install --save-dev tss-lang
+npx tssc styles.tss
+```
+
+See the [live demo](demo/index.html): a themed page styled only by [`demo.tss`](https://github.com/YOUR-GITHUB-USER/tss-lang/blob/main/examples/demo.tss), compiled with zero warnings.
+
 ## Next steps
 
-- [Getting started](getting-started.md): install the compiler and compile a first file.
-- [Tokens and classes](tokens-and-classes.md): the core of the language.
-- [Reference](reference.md): every piece of syntax on one page.
+| | |
+|:--|:--|
+| [Getting started](getting-started.md) | install the compiler and compile a first file |
+| [Tutorial](tutorial.md) | build a small design system step by step |
+| [Language](language.md) | tokens, classes, themes, variants, states and programming |
+| [Tools](tools.md) | the command line, the JavaScript API and editor support |
+| [Reference](reference.md) | every piece of syntax on one page, and every [diagnostic](diagnostics.md) |
+| [FAQ](faq.md) | how TSS compares to Sass, CSS-in-JS and plain CSS |
