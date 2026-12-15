@@ -323,3 +323,152 @@ default theme Light implements Palette { text = #111; }
         expect(await lint('padding: Space.sm; color: Palette.text; margin: Space.md * 2;')).toEqual([]);
     });
 });
+
+describe('let and expressions', () => {
+    it('evaluates typed and inferred lets, indexes and lists', async () => {
+        const out = await css('let scale: length[] = [4px, 8px, 16px]; let fonts = ["Inter", system-ui, sans-serif]; class A { padding: scale[1] scale[2]; font-family: fonts; }');
+        expect(out).toContain('padding: 8px 16px;');
+        expect(out).toContain('font-family: "Inter", system-ui, sans-serif;');
+    });
+
+    it('does math in parentheses, where / divides', async () => {
+        const out = await css('tokens S { md: length = 8px; } class A { padding: (S.md / 2) (S.md * 3 - 4px); font: 16px/1.5 serif; }');
+        expect(out).toContain('padding: 4px 20px;');
+        expect(out).toContain('font: 16px/1.5 serif;');
+    });
+
+    it('uses calc() for mixed units and CSS variables', async () => {
+        const out = await css('interface P { w: length; } theme T implements P { w = 1px; } class A { width: (100% - 2rem); height: (P.w * 2); }');
+        expect(out).toContain('width: calc(100% - 2rem);');
+        expect(out).toContain('height: calc(var(--p-w) * 2);');
+    });
+
+    it('reports arithmetic errors', async () => {
+        expect(messages(await compile('class A { width: (2px + 3); }'))).toEqual(['Cannot add "2px" and "3": give the plain number a unit.']);
+        expect(messages(await compile('class A { width: (2px / 0); }'))).toEqual(['Division by zero in "2px / 0".']);
+        expect(messages(await compile('let s = [1px]; class A { width: s[3]; }'))).toEqual(['Index 3 is out of range: "s" has 1 item (0 to 0).']);
+        expect(messages(await compile('let x: length = 2s;'))).toEqual(['"x" is declared as length, but its value is "2s".']);
+    });
+
+    it('looks names up as env, let, token group, then keyword', async () => {
+        const out = await css('let display = grid; class A { display: display; float: left; }');
+        expect(out).toContain('display: grid;');
+        expect(out).toContain('float: left;');
+    });
+});
+
+describe('functions', () => {
+    const FNS = `
+fn rem(px: number): length => (px / 16) * 1rem;
+fn pick(n: number, d: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { d };
+fn half(x: length): length => x / 2px;
+`;
+    it('calls functions in values and expressions', async () => {
+        const out = await css(FNS + 'let big = rem(32); class A { font-size: rem(24); margin: pick(3) pick(1) pick(0) pick(0, 1px); padding: big; }');
+        expect(out).toContain('font-size: 1.5rem;');
+        expect(out).toContain('margin: 8px 2px 4px 1px;');
+        expect(out).toContain('padding: 2rem;');
+    });
+
+    it('checks arity, parameter types and return types', async () => {
+        expect(messages(await compile(FNS + 'class A { margin: pick(1, 2px, 3); }'))).toEqual(['pick() takes at most 2 arguments, but got 3.']);
+        expect(messages(await compile(FNS + 'class A { margin: pick(); }'))).toEqual(['pick() needs at least 1 argument, but got 0.']);
+        expect(messages(await compile(FNS + 'class A { font-size: rem(24px); }'))).toEqual(['Argument "px" of rem() must be a number, but got "24px".']);
+        expect(messages(await compile(FNS + 'class A { width: half(8px); }'))).toEqual(['half() must return a length, but returned "4".']);
+    });
+
+    it('checks bodies once with sample values', async () => {
+        expect(messages(await compile('fn f(x: length): length => x * 2px;'))).toEqual(['Cannot multiply px by px: one side must be a plain number. (checked with x = 1px)']);
+    });
+
+    it('rejects recursion', async () => {
+        expect(messages(await compile('fn f(n: number): number => g(n); fn g(n: number): number => f(n);')))
+            .toEqual(['Function "f" calls itself: f → g → f. Recursion is not supported.']);
+    });
+});
+
+describe('mixins', () => {
+    const CENTER = 'mixin center(direction: "row" | "column" = "row") { display: flex; flex-direction: direction; &:hover { opacity: 0.5; } }\n';
+    it('applies in source order, with union parameters as keywords', async () => {
+        const out = await css(CENTER + 'class A { display: block; use center("column"); display: grid; }');
+        expect(out).toContain('.a {\n  display: grid;\n  flex-direction: column;\n}');
+        expect(out).toContain('.a:hover {\n  opacity: 0.5;\n}');
+    });
+
+    it('uses defaults', async () => {
+        expect(await css(CENTER + 'class A { use center; }')).toContain('flex-direction: row;');
+    });
+
+    it('reports problems inside a mixin at the use', async () => {
+        const result = await compile('mixin pad(s: length) { padding: s; margin: 12pxx; }\nclass A {\n  use pad(4px);\n}');
+        expect(diag(result)).toEqual(['3:3 error In pad(): Invalid value "12pxx" for "margin".']);
+    });
+
+    it('detects mixin cycles', async () => {
+        expect(messages(await compile('mixin a { use b; } mixin b { use a; } class X { use a; }'))).toEqual(['Mixin "a" uses itself: a → b → a.']);
+    });
+
+    it('checks mixin arguments', async () => {
+        expect(messages(await compile(CENTER + 'class A { use center("diagonal"); }')))
+            .toEqual(['Argument "direction" of center() must be "row" | "column", but got "diagonal".']);
+    });
+});
+
+describe('loops', () => {
+    const SPACE = 'tokens Space { sm: length = 4px; md: length = 8px; }\n';
+    it('loops over token groups, lists and ranges', async () => {
+        const out = await css(SPACE + `let scale = [1px, 2px];
+for (name, size) in Space { class \`p-\${name}\` { padding: size; } }
+for (i, x) in scale { class \`b-\${i}\` { border-width: x; } }
+for x in scale { class \`w-\${x}\` { width: x; } }
+for i in 1..=2 { class \`o-\${i}\` { order: i; } }
+for i in 0..2 { class \`z-\${i}\` { z-index: i; } }`);
+        for (const s of ['.p-sm {\n  padding: 4px;', '.p-md {\n  padding: 8px;', '.b-1 {\n  border-width: 2px;', '.w-2px {', '.o-1 {', '.o-2 {', '.z-0 {', '.z-1 {']) {
+            expect(out).toContain(s);
+        }
+        expect(out).not.toContain('.o-3');
+        expect(out).not.toContain('.z-2');
+    });
+
+    it('supports nested loops, extends, states, media and variants in generated classes', async () => {
+        const out = await css(`class Base { display: block; }
+for i in 1..=2 { for j in 1..=2 { class \`g-\${i}-\${j}\` extends Base {
+  order: (i * 10 + j);
+  &:hover { opacity: 0.5; }
+  @media (width >= 100px) { order: i; }
+  variants { tone: "a" | "b" = "a" { a { } b { opacity: 0.5; } } }
+} } }`);
+        expect(out).toContain('/* extends Base */\n.g-2-1 {\n  display: block;\n  order: 21;\n}');
+        expect(out).toContain('.g-1-2:hover {');
+        expect(out).toContain('.g-1-1[data-tone="b"] {');
+        expect(out).toContain('@media (width >= 100px) {\n  .g-2-2 {\n    order: 2;');
+    });
+
+    it('validates generated classes with real values, once per line', async () => {
+        const result = await compile(SPACE + 'for (name, size) in Space {\n  class `p-${name}` { height: size * 2px; }\n}');
+        expect(diag(result)).toEqual(['3:36 error Cannot multiply px by px: one side must be a plain number. (when name = sm, size = 4px, and 1 more)']);
+    });
+
+    it('needs template names and unique generated names', async () => {
+        expect(messages(await compile('for i in 1..=2 { class Fixed { order: i; } }')))
+            .toEqual(['Classes inside a loop need a template name like `Fixed-${i}`, or every iteration would create the same class. (when i = 1, and 1 more)']);
+        expect(messages(await compile('class PSm { order: 1; } for i in [sm] { class `p-${i}` { order: 1; } }')))
+            .toEqual(['Generated class "p-sm" has the same CSS name as class "PSm". (when i = sm)']);
+        expect(messages(await compile('for i in 1..=2 { class `x` { order: i; } }'))).toEqual(['Class name "x" is generated more than once. (when i = 2)']);
+    });
+
+    it('limits loops and ranges', async () => {
+        expect(messages(await compile('for i in 0..1.5 { class `z-${i}` { order: i; } }'))).toEqual(['Ranges need whole numbers, but got "1.5".']);
+        expect(messages(await compile('for i in 0..1001 { class `z-${i}` { order: i; } }'))).toEqual(['This loop would run 1001 times; the limit is 1000.']);
+    });
+
+    it('does not support implements on generated classes yet', async () => {
+        expect(messages(await compile('interface I { order: number; } for i in 1..=1 { class `z-${i}` implements I { order: i; } }')))
+            .toEqual(['Generated classes can\'t use "implements" yet. (when i = 1)']);
+    });
+
+    it('does not count loop variables, parameters and lets as hard-coded', async () => {
+        const result = await compile('let gap = 4px; mixin m(s: length) { padding: s; } for (i, x) in [1px] { class `a-${i}` { margin: x; gap: gap; use m(x); } }');
+        expect(allMessages(result)).toEqual([]);
+    });
+});

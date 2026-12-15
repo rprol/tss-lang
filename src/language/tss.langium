@@ -4,7 +4,7 @@ entry Stylesheet:
     elements+=TopElement*;
 
 TopElement:
-    TokenGroup | StyleClass | Interface | Theme | TypeAlias;
+    TokenGroup | StyleClass | Interface | Theme | TypeAlias | LetDecl | FnDecl | Mixin | ForLoop;
 
 // ---------------------------------------------------------------- tokens
 
@@ -45,13 +45,13 @@ TypeAlias:
 // ---------------------------------------------------------------- classes
 
 StyleClass:
-    'class' name=IDENT
+    'class' (name=IDENT | template=TEMPLATE)
     ('extends' parent=[StyleClass:IDENT])?
     ('implements' interfaces+=[Interface:IDENT] (',' interfaces+=[Interface:IDENT])*)?
     '{' members+=ClassMember* '}';
 
 ClassMember:
-    Declaration | Variants | NestedRule | MediaRule;
+    Declaration | Variants | NestedRule | MediaRule | UseMixin;
 
 // ---------------------------------------------------------------- states and nesting
 
@@ -110,8 +110,15 @@ Declaration:
 Value:
     parts+=ValuePart+;
 
+// `rem(24)` could also read as `rem` followed by `(24)`: the call comes first and wins.
 ValuePart:
-    TokenRef | FunctionCall | NumberLit | ColorLit | StringLit | Ident | Separator | Operator;
+    TokenRef | FunctionCall | IndexRef | NumberLit | ColorLit | StringLit | Ident | ParenExpr | Separator | Operator;
+
+ParenExpr:
+    '(' expr=Expression ')';
+
+IndexRef:
+    name=Name '[' index=Expression ']';
 
 TokenRef:
     ref=[ValueSymbol:QualifiedName];
@@ -137,6 +144,68 @@ Separator:
 Operator:
     op=('*' | '+' | '-');
 
+// ---------------------------------------------------------------- programming
+
+LetDecl:
+    'let' name=IDENT (':' type=TypeExpr)? '=' value=Expression ';';
+
+FnDecl:
+    'fn' name=IDENT '(' (params+=Param (',' params+=Param)*)? ')' (':' returnType=TypeExpr)? '=>' body=Expression ';';
+
+Param:
+    name=IDENT (':' type=TypeExpr)? ('=' default=Expression)?;
+
+Mixin:
+    'mixin' name=IDENT ('(' (params+=Param (',' params+=Param)*)? ')')? '{' members+=ClassMember* '}';
+
+UseMixin:
+    'use' mixin=[Mixin:IDENT] ('(' (args+=Expression (',' args+=Expression)*)? ')')? ';';
+
+ForLoop:
+    'for' ('(' key=IDENT ',' value=IDENT ')' | value=IDENT) 'in' source=ForSource '{' body+=LoopElement* '}';
+
+LoopElement:
+    StyleClass | ForLoop;
+
+ForSource:
+    from=Expression (op=('..' | '..=') to=Expression)?;
+
+TypeExpr:
+    options+=QUOTED ('|' options+=QUOTED)*
+    | (primitive=PrimitiveType | alias=[TypeAlias:IDENT]) ('[' array?=']')?;
+
+// ---------------------------------------------------------------- expressions
+
+Expression:
+    IfExpr | Comparison;
+
+IfExpr:
+    'if' condition=Comparison '{' then=Expression '}' 'else' (elseIf=IfExpr | '{' else=Expression '}');
+
+Comparison infers Expression:
+    Additive ({infer BinaryExpr.left=current} op=('==' | '!=' | '>=' | '<=' | '>' | '<') right=Additive)?;
+
+Additive infers Expression:
+    Multiplicative ({infer BinaryExpr.left=current} op=('+' | '-') right=Multiplicative)*;
+
+Multiplicative infers Expression:
+    Unary ({infer BinaryExpr.left=current} op=('*' | '/') right=Unary)*;
+
+Unary infers Expression:
+    {infer NegExpr} '-' operand=Unary | Primary;
+
+Primary infers Expression:
+    '(' Expression ')' | ArrayExpr | NumberLit | ColorLit | StringLit | TokenRef | CallExpr | NameExpr;
+
+ArrayExpr:
+    '[' (items+=Expression (',' items+=Expression)*)? ']';
+
+CallExpr:
+    name=Name '(' (args+=Expression (',' args+=Expression)*)? ')';
+
+NameExpr:
+    name=Name ('[' index=Expression ']')?;
+
 // ---------------------------------------------------------------- names
 
 QualifiedName returns string:
@@ -153,6 +222,7 @@ hidden terminal WS: /\s+/;
 hidden terminal ML_COMMENT: /\/\*[\s\S]*?\*\//;
 hidden terminal SL_COMMENT: /\/\/[^\n\r]*/;
 
+terminal TEMPLATE: /`[^`]*`/;
 terminal HEX: /#[0-9a-fA-F]+/;
 terminal DIMENSION: /[+-]?(\d+(\.\d+)?|\.\d+)([a-zA-Z]+|%)?/;
 terminal IDENT: /-{0,2}[_a-zA-Z][\w-]*/;

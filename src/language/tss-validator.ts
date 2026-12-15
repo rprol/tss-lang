@@ -14,7 +14,7 @@ import {
 } from './generated/ast.js';
 import type { TssServices } from './tss-module.js';
 import { type Env, EMPTY_ENV, EvalError, type Evaluator, qualifiedName } from './evaluate.js';
-import { BASE_KEY, getModel, type Model, type Problem, type ResolvedClass, selectorTexts } from './model.js';
+import { BASE_KEY, findCycle, getModel, type Model, type Problem, type ResolvedClass, selectorTexts } from './model.js';
 import { article, cssMatchesType, didYouMean, matchesPrimitive, type PrimitiveType, render, sampleOf, typeOfValue } from './types.js';
 import {
     DISCRETE_FEATURES, hasCssVariable, isKnownProperty, LEGACY_PSEUDO_ELEMENTS, MEDIA_TYPES, MEDIA_WORDS, mediaFeatureNames,
@@ -22,6 +22,7 @@ import {
 } from './css-knowledge.js';
 import * as csstree from 'css-tree';
 import { lintStylesheet } from './design-lint.js';
+import { checkPrograms, flushProblems, isBoundPart, isStatic } from './program-validator.js';
 
 export type Report = (node: AstNode, message: string, severity?: Problem['severity'], property?: string) => void;
 
@@ -34,8 +35,8 @@ export function registerValidationChecks(services: TssServices) {
 }
 
 export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor) {
-    const report: Report = (node, message, severity = 'error', property) =>
-        accept(severity, message, property ? { node, property: property as never } : { node });
+    const problems: Problem[] = [];
+    const report: Report = (node, message, severity = 'error', property) => problems.push({ node, message, severity, property });
     const model = getModel(root);
     checkNames(root, report);
     checkTokens(root, model.evaluator, report);
@@ -50,8 +51,22 @@ export function validateStylesheet(root: Stylesheet, accept: ValidationAcceptor)
         else if (isMediaRule(node) && node.query && isStatic(node)) checkMediaQuery(node.query, EMPTY_ENV, model.evaluator, report);
     }
     for (const cls of model.classes) checkPseudoContent(cls, report);
-    lintStylesheet(root, model, report);
-    for (const p of model.problems) report(p.node, p.message, p.severity, p.property);
+    checkPrograms(root, model, p => problems.push(p));
+    // Loops and mixins: check the expanded code with its real values.
+    for (const exp of model.expansions) {
+        const redirect: Report = (node, message, severity = 'error', property) => problems.push({
+            node: exp.reportAt ?? node,
+            message: exp.prefix + message,
+            severity,
+            property: exp.reportAt ? undefined : property,
+            when: exp.when
+        });
+        if (isDeclaration(exp.node)) checkDeclaration(exp.node, exp.env, model.evaluator, redirect);
+        else checkMediaQuery(exp.node, exp.env, model.evaluator, redirect);
+    }
+    problems.push(...model.problems);
+    lintStylesheet(root, model, report, isBoundPart(model));
+    flushProblems(problems, p => accept(p.severity, p.message, p.property ? { node: p.node, property: p.property as never } : { node: p.node }));
 }
 
 // ---------------------------------------------------------------- names
@@ -124,25 +139,6 @@ function checkTokens(root: Stylesheet, evaluator: Evaluator, report: Report) {
         if (inCycle.has(token)) continue;
         checkTokenValue(token, evaluator, report);
     }
-}
-
-/** A cycle through `start` (start first), or undefined. */
-export function findCycle<T>(start: T, next: (t: T) => T[]): T[] | undefined {
-    const path: T[] = [];
-    const visited = new Set<T>();
-    const visit = (t: T): T[] | undefined => {
-        if (t === start && path.length > 0) return [...path];
-        if (visited.has(t)) return undefined;
-        visited.add(t);
-        path.push(t);
-        for (const n of next(t)) {
-            const found = visit(n);
-            if (found) return found;
-        }
-        path.pop();
-        return undefined;
-    };
-    return visit(start);
 }
 
 function checkTokenValue(token: TokenDef, evaluator: Evaluator, report: Report) {
@@ -339,7 +335,15 @@ export function checkDeclaration(decl: Declaration, env: Env, evaluator: Evaluat
     }
     if (property.startsWith('--')) return;
     try {
-        const sampleText = evaluator.valueText(decl.value, env, { samples: true });
+        let sampleText: string;
+        try {
+            sampleText = evaluator.valueText(decl.value, env, { samples: true });
+        } catch (e) {
+            // Report the error with real values when they fail too; ignore sample-only failures.
+            if (!(e instanceof EvalError)) throw e;
+            evaluator.valueText(decl.value, env);
+            return;
+        }
         if (!hasCssVariable(sampleText) && !propertyAccepts(property, sampleText)) {
             const culprits = typeCulprits(property, decl.value);
             if (culprits.length) {
@@ -365,7 +369,8 @@ function typeCulprits(property: string, value: Value): string[] {
         const sample = sampleOf(symbolType(r)!);
         return !sample || !propertyAccepts(property, render(sample));
     });
-    return (culprits.length ? culprits : typed).map(r => `${r.ref.$refText} is ${article(symbolType(r)!)}`);
+    // Only tokens whose type can't fit: other failures are artifacts of the samples.
+    return culprits.map(r => `${r.ref.$refText} is ${article(symbolType(r)!)}`);
 }
 
 export function isInside(node: AstNode, ancestor: AstNode): boolean {
@@ -456,10 +461,6 @@ export function parsingMessage(raw: string): string {
     return 'Syntax error.';
 }
 
-/** Not inside a loop or mixin: those are checked when they are expanded. */
-export function isStatic(_node: AstNode): boolean {
-    return true;
-}
 
 // ---------------------------------------------------------------- selectors
 

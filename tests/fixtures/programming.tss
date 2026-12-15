@@ -1,0 +1,46 @@
+tokens Space { sm: length = 4px; md: length = 8px; lg: length = 16px; }
+tokens Breakpoint { md: length = 768px; }
+
+let scale: length[] = [4px, 8px, 16px];
+let fonts = ["Inter", system-ui, sans-serif];
+let columns = 3;
+
+fn rem(px: number): length => (px / 16) * 1rem;
+fn pick(n: number, d: length = 4px): length => if n > 2 { 8px } else if n == 1 { 2px } else { d };
+
+mixin center(direction: "row" | "column" = "row") {
+  display: flex;
+  flex-direction: direction;
+  align-items: center;
+  &:hover { opacity: 0.9; }
+}
+
+mixin stack(gap: length = Space.md) {
+  use center("column");
+  gap: gap;
+}
+
+class Hero {
+  use stack(Space.lg);
+  padding: (Space.md / 2) scale[2];
+  font-size: rem(24);
+  font-family: fonts;
+  margin: pick(columns) pick(1) pick(0);
+  @media (width >= Breakpoint.md) { use center; }
+}
+
+for (name, size) in Space {
+  class `p-${name}` { padding: size; }
+  class `m-${name}` { margin: (size * 2); }
+}
+
+for i in 1..=columns {
+  class `col-${i}` {
+    grid-column: span i;
+    @media (width >= Breakpoint.md) { order: (columns - i); }
+  }
+}
+
+for (i, x) in scale {
+  for j in 0..2 { class `g-${i}-${j}` { gap: (x + j * 1px); } }
+}

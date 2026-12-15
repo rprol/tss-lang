@@ -1,0 +1,25 @@
+6:23 error "wrong" is declared as length[], but its value is "4px, 1s".
+7:9 error "b" refers to itself: b → a → b.
+8:9 error "a" refers to itself: a → b → a.
+13:30 error Cannot add "1px" and "2": give the plain number a unit. (checked with x = 1px)
+14:4 error Function "loop" calls itself: loop → loop. Recursion is not supported.
+15:32 error Division by zero in "1 / 0". (checked with n = 1)
+19:7 error Mixin "first" uses itself: first → second → first.
+24:3 error In pad(): Invalid value "12pxx" for "margin".
+25:14 error Argument "direction" of center() must be "row" | "column", but got "diagonal".
+26:3 error center() takes at most 1 argument, but got 2.
+27:3 error In withVariants(): Mixins can't declare variants: put them in the class.
+28:14 error rem() takes 1 argument, but got 2.
+29:10 error half() must return a length, but returned "4".
+30:17 error Index 5 is out of range: "scale" has 3 items (0 to 2).
+31:13 error Cannot add "8px" and "2": give the plain number a unit.
+35:51 error Cannot multiply px by px: one side must be a plain number. (when name = sm, size = 4px, and 1 more)
+37:24 error Classes inside a loop need a template name like `Fixed-${i}`, or every iteration would create the same class. (when i = 1, and 2 more)
+38:24 error Class name "x" is generated more than once. (when i = 2)
+39:24 error Unknown loop variable "j" in the class name. Loop variables here: i. (when i = 1, and 1 more)
+40:13 error Ranges need whole numbers, but got "1.5".
+41:10 error This loop would run 5000 times; the limit is 1000.
+42:10 error Cannot loop over "12px" (length): use a list, a token group or a range like 1..=4.
+43:9 error Loop variables must have different names, but both are "k".
+44:7 error Template names like `p-${name}` only work inside a loop.
+44:28 warning Hard-coded color "red" in color. Consider a color token.

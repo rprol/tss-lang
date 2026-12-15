@@ -1,0 +1,44 @@
+// Milestone 6 mistakes: let, fn, mixins and loops.
+
+tokens Space { sm: length = 4px; md: length = 8px; }
+
+let scale: length[] = [4px, 8px, 16px];
+let wrong: length[] = [4px, 1s];               // error: 1s is not a length
+let a = b;                                     // error: a refers to itself
+let b = a;
+let sizes = [1, 2, 3];
+
+fn rem(px: number): length => (px / 16) * 1rem;
+fn half(x: length): length => x / 2px;         // error: returns a plain number (seen at the call)
+fn bad(x: length): length => x + 2;            // error: plain number + unit
+fn loop(n: number): number => loop(n);         // error: recursion
+fn split(n: number): number => n / 0;          // error: division by zero
+
+mixin pad(size: length = 4px) { padding: size; margin: 12pxx; }   // reported at each use
+mixin center(direction: "row" | "column" = "row") { display: flex; flex-direction: direction; }
+mixin first { use second; }                    // error: mixins use each other
+mixin second { use first; }
+mixin withVariants { variants { s: "a" { a { } } } }
+
+class Hero {
+  use pad(8px);                                // error: In pad(): invalid margin
+  use center("diagonal");                      // error: not "row" or "column"
+  use center("row", 1);                        // error: too many arguments
+  use withVariants;                            // error: mixins can't declare variants
+  font-size: rem(24, 2);                       // error: too many arguments
+  width: half(8px);                            // error: half() must return a length
+  margin: scale[5];                            // error: out of range
+  padding: (Space.md + 2);                     // error: plain number + px
+}
+
+for (name, size) in Space {
+  class `p-${name}` { padding: size; height: size * 2px; }   // error: px times px, once for the line
+}
+for i in sizes { class Fixed { order: i; } }   // error: needs a template name
+for i in 1..=2 { class `x` { order: i; } }      // error: generated twice
+for i in 1..=2 { class `y-${j}` { order: i; } } // error: unknown loop variable
+for i in 0..1.5 { class `z-${i}` { order: i; } }   // error: ranges need whole numbers
+for i in 0..5000 { class `big-${i}` { order: i; } }  // error: too many iterations
+for x in 12px { class `n-${x}` { order: 1; } }  // error: cannot loop over a length
+for (k, k) in Space { class `q-${k}` { order: 1; } }   // error: same names
+class `t-${name}` { color: red; }              // error: template outside a loop

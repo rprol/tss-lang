@@ -4,13 +4,13 @@
  */
 import type { AstNode } from 'langium';
 import {
-    type ClassMember, type Declaration, type Interface, type StyleClass, type Stylesheet, type Theme,
-    type NestedRule, type VariantAxis, type VariantCase, type Variants,
-    isDeclaration, isMediaRule, isNestedRule, isStyleClass, isTheme, isVariants
+    type ClassMember, type Declaration, type ForLoop, type Interface, type MediaQuery, type Mixin, type StyleClass,
+    type Stylesheet, type Theme, type NestedRule, type UseMixin, type VariantAxis, type VariantCase, type Variants,
+    isDeclaration, isForLoop, isMediaRule, isNestedRule, isStyleClass, isTheme, isUseMixin, isVariants
 } from './generated/ast.js';
 import { GrammarUtils } from 'langium';
-import { type Env, EMPTY_ENV, Evaluator } from './evaluate.js';
-import { didYouMean, kebab } from './types.js';
+import { type Env, EMPTY_ENV, EvalError, Evaluator, MAX_ITERATIONS } from './evaluate.js';
+import { didYouMean, kebab, render, type TssValue } from './types.js';
 
 // ---------------------------------------------------------------- names and selectors
 
@@ -115,6 +115,19 @@ export interface Problem {
     message: string;
     severity: 'error' | 'warning';
     property?: string;
+    /** The loop iteration, e.g. "name = sm, size = 4px". */
+    when?: string;
+}
+
+/** Code from loops and mixins, to check with its real values. */
+export interface Expansion {
+    node: Declaration | MediaQuery;
+    env: Env;
+    /** Report here instead of at the node (the `use` of a mixin). */
+    reportAt?: AstNode;
+    /** "In pad(): " */
+    prefix: string;
+    when?: string;
 }
 
 export interface Context {
@@ -128,6 +141,10 @@ export interface Context {
     nested?: boolean;
     /** The nested rule, media rule or variant case that opened this context. */
     node?: AstNode;
+    /** "In pad(): " inside mixins. */
+    prefix?: string;
+    /** Mixins being applied, outermost first. */
+    mixins?: Mixin[];
 }
 
 /** The selectors of a nested rule, as written (whitespace collapsed). */
@@ -157,6 +174,10 @@ export class Model {
     private readonly resolved = new Map<StyleClass, ResolvedClass>();
     private readonly resolving = new Set<StyleClass>();
 
+    readonly expansions: Expansion[] = [];
+    private when?: string;
+    private readonly cssNames = new Map<string, string>();
+
     constructor(readonly root: Stylesheet, readonly evaluator: Evaluator = new Evaluator(root)) {
         for (const element of root.elements) {
             if (isTheme(element) && element.interface?.ref) {
@@ -166,18 +187,30 @@ export class Model {
             }
             if (isStyleClass(element)) {
                 for (const ref of element.interfaces) if (ref.ref) this.contracts.add(ref.ref);
+                if (element.name) this.cssNames.set(kebab(element.name), element.name);
             }
         }
         for (const element of root.elements) {
             if (isStyleClass(element)) {
+                if (!element.name) {
+                    this.report(element, 'Template names like `p-${name}` only work inside a loop.', 'error', 'template');
+                    continue;
+                }
                 const cls = this.resolveClass(element);
                 if (cls) this.classes.push(cls);
+            } else if (isForLoop(element)) {
+                this.expandLoop(element, EMPTY_ENV, []);
             }
         }
     }
 
     report(node: AstNode, message: string, severity: Problem['severity'] = 'error', property?: string) {
-        this.problems.push({ node, message, severity, property });
+        this.problems.push({ node, message, severity, property, when: this.when });
+    }
+
+    private reportIn(ctx: Context, node: AstNode, message: string, property?: string) {
+        if (ctx.reportAt) this.report(ctx.reportAt, (ctx.prefix ?? '') + message);
+        else this.report(node, message, 'error', property);
     }
 
     /** The default theme of an interface: the one marked `default`, else the first. */
@@ -195,7 +228,7 @@ export class Model {
         try {
             const parentNode = node.parent?.ref;
             const parent = parentNode ? this.resolveClass(parentNode) : undefined;
-            const cls = this.buildClass(node, node.name, EMPTY_ENV, parent);
+            const cls = this.buildClass(node, node.name ?? '', EMPTY_ENV, parent);
             this.resolved.set(node, cls);
             return cls;
         } finally {
@@ -235,7 +268,16 @@ export class Model {
                 const rule = this.rule(ctx, member);
                 const property = member.property;
                 rule.decls.set(property, { property, decl: member, env: ctx.env, reportAt: ctx.reportAt ?? member });
+                if (ctx.reportAt || this.when) {
+                    this.expansions.push({ node: member, env: ctx.env, reportAt: ctx.reportAt, prefix: ctx.prefix ?? '', when: this.when });
+                }
+            } else if (isUseMixin(member)) {
+                this.useMixin(cls, member, ctx);
             } else if (isVariants(member)) {
+                if (ctx.mixins?.length) {
+                    this.reportIn(ctx, member, 'Mixins can\'t declare variants: put them in the class.');
+                    continue;
+                }
                 if (ctx.nested) {
                     this.report(ctx.reportAt ?? member, 'Variants must be written directly in the class body.');
                     continue;
@@ -246,10 +288,105 @@ export class Model {
                 this.addMembers(cls, member.members, { ...ctx, selectors, nested: true, node: member });
             } else if (isMediaRule(member)) {
                 if (!member.query) continue;
+                if (ctx.reportAt || this.when) {
+                    this.expansions.push({ node: member.query, env: ctx.env, reportAt: ctx.reportAt, prefix: ctx.prefix ?? '', when: this.when });
+                }
                 const media = [...ctx.media, this.evaluator.lenientMediaText(member.query, ctx.env)];
                 this.addMembers(cls, member.members, { ...ctx, media, nested: true, node: member });
             }
         }
+    }
+
+    // ------------------------------------------------------------ mixins
+
+    /** Apply a mixin where `use` is written, so later declarations override it. */
+    private useMixin(cls: ResolvedClass, use: UseMixin, ctx: Context) {
+        const mixin = use.mixin?.ref;
+        const stack = ctx.mixins ?? [];
+        if (!mixin || stack.includes(mixin)) return; // unknown (linker) or a cycle (program checks)
+        let env: Env;
+        try {
+            const args = use.args.map(a => ({ value: this.evaluator.expr(a, ctx.env), node: a as AstNode }));
+            env = this.evaluator.bind(mixin.name, mixin.params, args, use);
+        } catch (e) {
+            if (!(e instanceof EvalError)) throw e;
+            if (!e.silent) this.reportIn(ctx, e.node ?? use, e.message);
+            return;
+        }
+        this.addMembers(cls, mixin.members, {
+            ...ctx,
+            env,
+            reportAt: ctx.reportAt ?? use,
+            prefix: (ctx.prefix ?? '') + `In ${mixin.name}(): `,
+            mixins: [...stack, mixin]
+        });
+    }
+
+    // ------------------------------------------------------------ loops
+
+    private expandLoop(loop: ForLoop, env: Env, labels: string[]) {
+        if (!loop.source || !loop.value) return;
+        let pairs: Array<[TssValue, TssValue]>;
+        try {
+            pairs = this.evaluator.iterate(loop.source, env);
+        } catch (e) {
+            if (!(e instanceof EvalError)) throw e;
+            if (!e.silent) this.report(e.node ?? loop.source, e.message);
+            return;
+        }
+        if (pairs.length > MAX_ITERATIONS) {
+            this.report(loop.source, `This loop would run ${pairs.length} times; the limit is ${MAX_ITERATIONS}.`);
+            return;
+        }
+        const outer = this.when;
+        try {
+            for (const [key, value] of pairs) {
+                const inner = new Map(env);
+                const label = [...labels];
+                if (loop.key) {
+                    inner.set(loop.key, key);
+                    label.push(`${loop.key} = ${render(key)}`);
+                }
+                inner.set(loop.value, value);
+                label.push(`${loop.value} = ${value.kind === 'record' ? value.name : render(value)}`);
+                for (const element of loop.body) {
+                    this.when = label.join(', ');
+                    if (isForLoop(element)) this.expandLoop(element, inner, label);
+                    else if (isStyleClass(element)) this.expandClass(element, inner);
+                }
+            }
+        } finally {
+            this.when = outer;
+        }
+    }
+
+    private expandClass(node: StyleClass, env: Env) {
+        if (!node.template) {
+            this.report(node, `Classes inside a loop need a template name like \`${node.name}-\${${[...env.keys()].pop() ?? 'name'}}\`, or every iteration would create the same class.`, 'error', 'name');
+            return;
+        }
+        let name: string;
+        try {
+            name = this.evaluator.template(node.template, env, node);
+        } catch (e) {
+            if (!(e instanceof EvalError)) throw e;
+            this.report(node, e.message, 'error', 'template');
+            return;
+        }
+        if (node.interfaces.length) {
+            this.report(node, 'Generated classes can\'t use "implements" yet.', 'error', 'interfaces');
+        }
+        const cssName = kebab(name);
+        const existing = this.cssNames.get(cssName);
+        if (existing !== undefined) {
+            this.report(node, existing === name
+                ? `Class name "${cssName}" is generated more than once.`
+                : `Generated class "${cssName}" has the same CSS name as class "${existing}".`, 'error', 'template');
+            return;
+        }
+        this.cssNames.set(cssName, name);
+        const parent = node.parent?.ref ? this.resolveClass(node.parent.ref) : undefined;
+        this.classes.push(this.buildClass(node, name, env, parent));
     }
 
     // ------------------------------------------------------------ variants
@@ -347,6 +484,25 @@ export class Model {
         for (let c: ResolvedClass | undefined = cls; c; c = c.parent) out.unshift(c);
         return out;
     }
+}
+
+/** A cycle through `start` (start first), or undefined. */
+export function findCycle<T>(start: T, next: (t: T) => T[]): T[] | undefined {
+    const path: T[] = [];
+    const visited = new Set<T>();
+    const visit = (t: T): T[] | undefined => {
+        if (t === start && path.length > 0) return [...path];
+        if (visited.has(t)) return undefined;
+        visited.add(t);
+        path.push(t);
+        for (const n of next(t)) {
+            const found = visit(n);
+            if (found) return found;
+        }
+        path.pop();
+        return undefined;
+    };
+    return visit(start);
 }
 
 const models = new WeakMap<Stylesheet, Model>();
